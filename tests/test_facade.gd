@@ -141,6 +141,21 @@ func test_a_failed_vote_is_retried_on_polls_not_every_frame() -> void:
 	assert_eq(mock.votes.size(), before + 1, "and stops once it is made")
 
 
+func test_returning_to_the_last_made_vote_after_a_failed_one_resends_it() -> void:
+	# The plugin keeps a rate it could not apply and applies it when the
+	# surface is created or changed, so the failed 30 replaced the 120 there.
+	assert_eq(mock.votes, [120.0] as Array[float], "the peak was voted")
+	mock.vote_ok = false
+	Engine.max_fps = 30
+	power._process(0.0)
+	assert_eq(mock.votes.back(), 30.0, "a menu cap was tried and failed")
+	mock.vote_ok = true
+	Engine.max_fps = 0
+	power._process(0.0)
+	assert_eq(mock.votes.back(), 120.0, "the peak is asked for again, not assumed")
+	assert_eq(mock.votes.size(), 3, "vote, failed vote, vote")
+
+
 func test_polls_happen_on_the_interval() -> void:
 	mock.power_source = S.BATTERY
 	power._process(power.poll_interval * 0.5)

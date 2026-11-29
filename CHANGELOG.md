@@ -103,6 +103,13 @@ Before 1.0 the public API may change in a minor release.
   a render surface that already exists. `SurfaceHolder.addCallback` does not
   deliver `surfaceCreated` in that case, so a vote that raced surface
   creation could sit unused until the next resume or the 30 s safety poll.
+- A failed frame-rate vote no longer leaves the facade sure the previous one
+  is in force. The Android plugin keeps a rate it could not apply and
+  applies it when the surface is created or changed. A game at 120 that
+  failed to vote a menu's 30 and then went back to uncapped sent nothing,
+  because 120 had been voted before, so a later surface change (a resize,
+  multi-window) applied the stale 30. Going back to a rate after a failed
+  vote now sends it again.
 
 ### Fixed
 
