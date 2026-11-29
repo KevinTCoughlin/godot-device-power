@@ -120,8 +120,9 @@ Before 1.0 the public API may change in a minor release.
 
 ### Changed
 
-- The README's Godot 4.8 section names beta 5 as the CI lane. It had still
-  said, in the present tense, that CI runs beta 2. The demo comment and the
+- The README's Godot 4.8 section names the current preview (now RC 1) as the
+  CI lane. It had still said, in the present tense, that CI runs beta 2. The
+  demo comment and the
   editor plugin description say that Windows reads power through the
   GDExtension when that library is loaded.
 - The README platform matrix covers Android, Linux, the Windows GDExtension,
@@ -129,8 +130,10 @@ Before 1.0 the public API may change in a minor release.
   built, the web, and Windows when the extension is missing). Unknown is a
   normal result, not an error.
 - The non-blocking Godot 4.8 preview in CI (headless suite and the
-  `godot-lib` AAR compile check) now runs against 4.8-beta5 (commit
-  `a661dfdbc`) instead of 4.8-beta4.
+  `godot-lib` AAR compile check) now runs against 4.8-rc1 (commit
+  `7c97c2977`), the first release candidate, instead of 4.8-beta5. It moved
+  from 4.8-beta4 to 4.8-beta5 (commit `a661dfdbc`) earlier in this cycle.
+  4.7.2 stays the supported engine.
 
 ## [0.1.1] - 2026-11-04
 

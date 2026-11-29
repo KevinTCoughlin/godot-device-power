@@ -55,7 +55,7 @@ which is:
 ```
 
 `scripts/check.sh` runs every Python tool through `uvx` at a version pinned in
-the script, so local results match CI exactly. The Godot 4.8 beta named in
+the script, so local results match CI exactly. The Godot 4.8 preview named in
 `.github/workflows/ci.yml` is a separate, non-blocking CI lane.
 `scripts/check_godot_lib.sh` compiles the Android plugin against that
 release's `godot-lib` AAR; it is not part of `scripts/check.sh check`, and

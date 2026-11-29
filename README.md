@@ -40,7 +40,7 @@ that, in one place, with a policy you can read and replace.
 ## Requirements
 
 - Godot 4.7.x (4.7.2, the current stable, is what CI and the device tests use).
-  A non-blocking CI lane also runs Godot 4.8 beta 5. That lane does not fail
+  A non-blocking CI lane also runs Godot 4.8 RC 1. That lane does not fail
   the workflow, and 4.8 is not a production target. See
   [Godot 4.8 preview](#godot-48-preview).
 - For the Android plugin: an Android export with **Use Gradle Build** on
@@ -59,7 +59,7 @@ Checked against the official editor, export templates and `godot-lib` AAR:
 - The headless GDScript suite and the editor-load smoke test pass, and
   opening the project does not rewrite `project.godot`. CI ran both on
   4.8 beta 2 next to 4.7.2. The 4.8 job did not fail the workflow. The
-  lane has since moved to 4.8 beta 5, below.
+  lane has since moved to 4.8 RC 1, below.
 - `GodotPlugin`, `SignalInfo`, `UsedByGodot`, `AndroidRuntime` and
   `JavaClassWrapper` are unchanged. `EditorExportPlugin._get_android_libraries`
   is unchanged, so the export plugin and the `JavaClassWrapper` fallback use
@@ -87,12 +87,18 @@ changes are input fixes (hover dispatch, long press, sensor rotation cache,
 startup orientation) and a `@JvmOverloads` `force` parameter on
 `Godot.onConfigurationChanged`, none of which touch the plugin API above. The size figures above are from beta 2.
 
-CI now tracks 4.8 beta 5 (24 November 2026, commit `a661dfdbc`) in place of
-beta 4. The published notes are regression fixes, including a revert of an
+CI tracked 4.8 beta 5 (24 November 2026, commit `a661dfdbc`) after beta 4.
+The published notes are regression fixes, including a revert of an
 unfinished Linux GameMode integration. They do not change `GodotPlugin`,
 `SignalInfo`, `UsedByGodot`, `JavaClassWrapper` or
-`EditorExportPlugin._get_android_libraries`. The lane stays non-blocking.
-The plugin is still built and shipped against `4.7.2.stable`.
+`EditorExportPlugin._get_android_libraries`.
+
+CI now tracks 4.8 RC 1 (27 November 2026, `4.8.rc1.official.7c97c2977`) in
+place of beta 5. A release candidate is still a preview. In the 46 commits
+between beta 5 and RC 1, the only file changed under `platform/android` is
+the Android editor's `BaseGodotEditor.kt`, which is not part of the
+`godot-lib` library the plugin compiles against. The lane stays
+non-blocking. The plugin is still built and shipped against `4.7.2.stable`.
 
 These device checks are still open. On an arm64 device, before treating 4.8
 as supported:
