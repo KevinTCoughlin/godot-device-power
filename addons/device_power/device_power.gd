@@ -147,7 +147,8 @@ var _cooling_peak: int = ThermalBackOff.NONE
 var _since_poll: float = 0.0
 var _peak_refresh_rate: float = 0.0
 var _refresh_rates := PackedFloat32Array()
-## The last vote the platform accepted, or -1.0 when one is due.
+## The last vote the platform accepted, or -1.0 when one is due (also after a
+## vote that failed).
 var _voted: float = -1.0
 ## The last rate tried, so a failed vote is retried on polls, not every frame.
 var _tried: float = -1.0
@@ -609,8 +610,10 @@ func _vote() -> void:
 		return
 	_tried = rate
 	var ok := _backend.vote_frame_rate(rate)
-	if ok:
-		_voted = rate
+	# A failed vote can still replace the last one: the Android plugin keeps the
+	# rate and applies it when the surface is created or changed. So nothing is
+	# known to be in force, and a return to the old rate must be sent again.
+	_voted = rate if ok else -1.0
 	# Logged once. Backends that cannot vote never reach here.
 	if not _vote_logged:
 		_vote_logged = true
