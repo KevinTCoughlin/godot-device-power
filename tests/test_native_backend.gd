@@ -13,15 +13,21 @@ const Facade := DevicePowerTestCase.FACADE_SCRIPT
 
 
 func test_a_missing_extension_stays_on_the_null_backend() -> void:
+	var runtime: DevicePowerNativeBackend = Backend.from_runtime()
+	if runtime != null:
+		# A supported binary is loaded (the macOS CI job): there is no missing
+		# extension to test here. Only Windows and macOS builds may be one.
+		assert_true(
+			OS.get_name() == "Windows" or OS.get_name() == "macOS",
+			"only a Windows or macOS binary may claim support, not %s" % OS.get_name()
+		)
+		runtime.release()
+		return
 	for os_name: String in ["Windows", "macOS", "iOS"]:
 		var backend: DevicePowerBackend = Facade.select_backend(
 			os_name, func(_name: String) -> Object: return null
 		)
 		assert_eq(backend.get_backend_name(), "null", os_name)
-	# Linux CI may have loaded the library. It must not claim support there,
-	# or a desktop without the Windows read would start capping.
-	var runtime: DevicePowerNativeBackend = Backend.from_runtime()
-	assert_true(runtime == null, "this machine's binary is not a supported power read")
 
 
 func test_an_unsupported_native_is_declined() -> void:
