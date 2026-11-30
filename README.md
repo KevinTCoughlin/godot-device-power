@@ -23,7 +23,7 @@ unknown, as does the web.
 
 - Repository: <https://github.com/KevinTCoughlin/godot-device-power>
 - License: MIT (see [`LICENSE`](LICENSE))
-- Status: 0.1.1. See [What has been tested](#what-has-been-tested).
+- Status: 0.2.0. See [What has been tested](#what-has-been-tested).
 
 ## Why
 
