@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<!--
+SPDX-FileCopyrightText: 2026 Kevin Coughlin
+
+SPDX-License-Identifier: MIT
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>godot-device-power — power-aware frame caps for Godot games</title>
+<meta name="description" content="Godot 4.7 addon: power source, battery saver, thermal status and Android game mode, turned into a frame cap and a display refresh request. Android Kotlin plugin, Linux sysfs, optional Windows/macOS GDExtension. MIT.">
+<link rel="canonical" href="https://kevintcoughlin.com/godot-device-power/">
+<meta name="author" content="Kevin Coughlin">
+<meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f8fb" media="(prefers-color-scheme: light)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="godot-device-power">
+<meta property="og:url" content="https://kevintcoughlin.com/godot-device-power/">
+<meta property="og:title" content="godot-device-power: power-aware frame caps for Godot games">
+<meta property="og:description" content="Full refresh rate on a charger, a lower cap on battery or when hot, and the player's game mode respected. Unknown imposes no cap.">
+<meta property="og:image" content="https://kevintcoughlin.com/godot-device-power/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="godot-device-power: power-aware frame caps for Godot games">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="godot-device-power: power-aware frame caps for Godot games">
+<meta name="twitter:description" content="Power source, battery saver, thermal status and Android game mode for Godot 4.7, turned into a frame cap and a refresh-rate vote.">
+<meta name="twitter:image" content="https://kevintcoughlin.com/godot-device-power/og-image.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "@id": "https://kevintcoughlin.com/godot-device-power/#code",
+  "name": "godot-device-power",
+  "description": "A Godot 4 addon that reads power source, battery saver, thermal status and Android game mode, and turns them into a frame cap and a display refresh request. Android ships a Kotlin plugin with a JavaClassWrapper fallback; Linux reads sysfs; Windows and macOS use an optional GDExtension; other platforms report unknown, which imposes no cap.",
+  "url": "https://kevintcoughlin.com/godot-device-power/",
+  "image": "https://kevintcoughlin.com/godot-device-power/og-image.png",
+  "codeRepository": "https://github.com/KevinTCoughlin/godot-device-power",
+  "programmingLanguage": ["GDScript", "Kotlin", "C++"],
+  "runtimePlatform": "Godot Engine 4.7",
+  "targetProduct": {
+    "@type": "SoftwareApplication",
+    "name": "godot-device-power",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Android, Linux, Windows, macOS",
+    "softwareVersion": "0.2.0",
+    "downloadUrl": "https://github.com/KevinTCoughlin/godot-device-power/releases/latest",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  },
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "author": { "@type": "Person", "name": "Kevin Coughlin", "url": "https://kevintcoughlin.com/" }
+}
+</script>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  :root {
+    --bg: #0e1116;
+    --bg-raised: #151a21;
+    --bg-code: #0a0d12;
+    --border: #232b36;
+    --text: #e6ebf2;
+    --text-dim: #98a3b3;
+    --accent: #5aa9e6;
+    --accent-hover: #74b8ec;
+    --accent-ink: #06121c;
+    --accent-soft: rgba(90, 169, 230, 0.12);
+    --accent-line: rgba(90, 169, 230, 0.25);
+    --glow-a: rgba(90, 169, 230, 0.14);
+    --glow-b: rgba(108, 196, 138, 0.08);
+    --good: #6cc48a;
+    --warn: #e0a458;
+    --c-key: #c191ea;
+    --c-fn: #6cc48a;
+    --c-str: #e0a458;
+    --c-com: #6b7789;
+    --c-lit: #5aa9e6;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+    color-scheme: dark;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f6f8fb;
+      --bg-raised: #ffffff;
+      --bg-code: #eef2f7;
+      --border: #d8dfe8;
+      --text: #141a22;
+      --text-dim: #4f5b6b;
+      --accent: #1f6fae;
+      --accent-hover: #185d93;
+      --accent-ink: #ffffff;
+      --accent-soft: rgba(31, 111, 174, 0.08);
+      --accent-line: rgba(31, 111, 174, 0.25);
+      --glow-a: rgba(31, 111, 174, 0.10);
+      --glow-b: rgba(46, 140, 82, 0.07);
+      --good: #2e7d4f;
+      --warn: #a55f12;
+      --c-key: #7c3aad;
+      --c-fn: #2e7d4f;
+      --c-str: #9a5a10;
+      --c-com: #6b7789;
+      --c-lit: #1f6fae;
+      color-scheme: light;
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: var(--accent); }
+
+  .wrap { width: min(100% - 2.5rem, 60rem); margin-inline: auto; }
+
+  /* ---------- hero ---------- */
+
+  .hero {
+    position: relative;
+    padding: clamp(3.5rem, 9vw, 6.5rem) 0 clamp(2.5rem, 6vw, 4rem);
+    border-bottom: 1px solid var(--border);
+    background:
+      radial-gradient(60rem 30rem at 15% -10%, var(--glow-a), transparent 70%),
+      radial-gradient(40rem 24rem at 95% 0%, var(--glow-b), transparent 70%);
+    overflow: hidden;
+  }
+
+  .brand {
+    display: flex; align-items: center; gap: .85rem;
+    margin: 0 0 1.6rem; font-weight: 650; font-size: 1.05rem;
+  }
+  .brand img { width: 48px; height: 48px; border-radius: 11px; display: block; }
+
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: .55rem;
+    font-family: var(--mono); font-size: .78rem; letter-spacing: .04em;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-line);
+    border-radius: 999px; padding: .3rem .8rem;
+    margin: 0 0 1.4rem;
+  }
+
+  h1 {
+    font-size: clamp(2.2rem, 6vw, 3.8rem);
+    line-height: 1.08; letter-spacing: -0.025em;
+    margin: 0 0 1rem; font-weight: 700;
+  }
+  h1 .tint { color: var(--accent); }
+
+  .lede {
+    font-size: clamp(1.05rem, 2.4vw, 1.3rem);
+    color: var(--text-dim); max-width: 42rem; margin: 0 0 2rem;
+  }
+
+  .cta-row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .7rem 1.25rem; border-radius: .5rem;
+    font-weight: 600; font-size: .95rem; text-decoration: none;
+    border: 1px solid transparent; transition: transform .12s ease, background .15s ease;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary { background: var(--accent); color: var(--accent-ink); }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-ghost { border-color: var(--border); color: var(--text); background: var(--bg-raised); }
+  .btn-ghost:hover { border-color: var(--accent); }
+  .btn svg { width: 18px; height: 18px; }
+
+  .hero-note {
+    margin-top: 1.5rem; font-size: .85rem; color: var(--text-dim);
+    font-family: var(--mono);
+  }
+
+  /* ---------- sections ---------- */
+
+  section { padding: clamp(3rem, 7vw, 5rem) 0; }
+  section + section { border-top: 1px solid var(--border); }
+
+  h2 {
+    font-size: clamp(1.5rem, 3.6vw, 2.05rem); letter-spacing: -0.02em;
+    margin: 0 0 .6rem; font-weight: 650;
+  }
+  .section-sub { color: var(--text-dim); margin: 0 0 2.25rem; max-width: 44rem; }
+  .after { color: var(--text-dim); margin: 1.5rem 0 0; max-width: 44rem; font-size: .95rem; }
+
+  /* ---------- problem / solution ---------- */
+
+  .split { display: grid; gap: 1.25rem; grid-template-columns: 1fr; }
+  @media (min-width: 48rem) { .split { grid-template-columns: 1fr 1fr; } }
+
+  .panel {
+    background: var(--bg-raised); border: 1px solid var(--border);
+    border-radius: .75rem; padding: 1.4rem 1.5rem; min-width: 0;
+  }
+  .panel h3 {
+    margin: 0 0 .8rem; font-size: .82rem; text-transform: uppercase;
+    letter-spacing: .09em; font-family: var(--mono); font-weight: 600;
+  }
+  .panel.bad h3 { color: var(--warn); }
+  .panel.good h3 { color: var(--good); }
+  .panel ul { margin: 0; padding-left: 1.1rem; color: var(--text-dim); }
+  .panel li { margin-bottom: .5rem; }
+  .panel li:last-child { margin-bottom: 0; }
+  .panel code { color: var(--text); }
+
+  /* ---------- signal grid ---------- */
+
+  .grid { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+  @media (min-width: 40rem) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 62rem) { .grid { grid-template-columns: repeat(3, 1fr); } }
+
+  .card {
+    background: var(--bg-raised); border: 1px solid var(--border);
+    border-radius: .75rem; padding: 1.35rem; display: flex; flex-direction: column;
+    min-width: 0; /* let the nowrap .api line scroll instead of widening the grid */
+  }
+  .card-icon { width: 26px; height: 26px; color: var(--accent); margin-bottom: .85rem; }
+  .card h3 { margin: 0 0 .35rem; font-size: 1.06rem; font-weight: 650; }
+  .card .iface {
+    font-family: var(--mono); font-size: .72rem; color: var(--text-dim);
+    margin: 0 0 .7rem; overflow-wrap: break-word;
+  }
+  .card p { margin: 0 0 .9rem; color: var(--text-dim); font-size: .93rem; flex: 1; }
+  .card .api {
+    font-family: var(--mono); font-size: .78rem; color: var(--accent);
+    background: var(--bg-code); border: 1px solid var(--border);
+    border-radius: .4rem; padding: .5rem .65rem; overflow-x: auto; white-space: pre;
+  }
+
+  /* ---------- code ---------- */
+
+  pre {
+    background: var(--bg-code); border: 1px solid var(--border);
+    border-radius: .65rem; padding: 1.15rem 1.3rem; overflow-x: auto;
+    font-family: var(--mono); font-size: .86rem; line-height: 1.7; margin: 0;
+  }
+  code { font-family: var(--mono); font-size: .9em; }
+  .c-key { color: var(--c-key); }
+  .c-fn { color: var(--c-fn); }
+  .c-str { color: var(--c-str); }
+  .c-com { color: var(--c-com); font-style: italic; }
+  .c-lit { color: var(--c-lit); }
+
+  .code-label {
+    font-family: var(--mono); font-size: .74rem; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: .08em; margin: 0 0 .55rem;
+  }
+  .code-block + .code-block { margin-top: 1.75rem; }
+
+  /* ---------- tables ---------- */
+
+  .table-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: .65rem; }
+  .table-scroll + .table-scroll { margin-top: 1.5rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; min-width: 34rem; }
+  table.wide { min-width: 46rem; }
+  th, td { text-align: left; padding: .75rem 1rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--bg-raised); font-family: var(--mono); font-size: .76rem;
+       text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  td code { color: var(--accent); }
+  td.num { font-family: var(--mono); }
+  tr.then td { color: var(--text-dim); }
+  .dim { color: var(--text-dim); }
+
+  /* ---------- footer ---------- */
+
+  footer {
+    border-top: 1px solid var(--border); padding: 2.5rem 0 3.5rem;
+    color: var(--text-dim); font-size: .88rem;
+  }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 1.25rem; margin-bottom: 1.25rem; }
+  .foot-links a { text-decoration: none; }
+  .foot-links a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="brand"><img src="icon.png" alt="" width="48" height="48">godot-device-power</p>
+    <p class="eyebrow">Godot 4.7 &middot; Android plugin &middot; MIT</p>
+    <h1>How fast should your<br>game draw <span class="tint">right now</span>?</h1>
+    <p class="lede">
+      A Godot addon that reads where the power comes from, whether the device is
+      running hot, and what the player asked for in the OS's game mode &mdash; and
+      turns that into a frame cap and a display refresh request. Full refresh rate
+      on a charger, a lower cap on battery or when hot.
+    </p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://github.com/KevinTCoughlin/godot-device-power">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        View on GitHub
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/KevinTCoughlin/godot-device-power/releases/latest">Download v0.2.0</a>
+      <a class="btn btn-ghost" href="https://github.com/KevinTCoughlin/godot-device-power#api">API reference</a>
+    </div>
+    <p class="hero-note">Android first: a Kotlin plugin that listens instead of polling, with a fallback for non-Gradle exports. Linux and Steam Deck read the power source from sysfs. Windows and macOS need an optional GDExtension you build yourself. Everywhere else, unknown imposes no cap.</p>
+  </div>
+</header>
+
+<main>
+<section>
+  <div class="wrap">
+    <h2>Why this exists</h2>
+    <p class="section-sub">
+      Android 15 introduced a default frame rate for games: a Pixel runs an app
+      classified as a game at 60 fps however fast its panel is, unless the app
+      asks for more. Godot 4.7.2 never asks. Asking is one call &mdash; but asking
+      for 120 fps all the time costs battery a player may not want to spend.
+    </p>
+    <div class="split">
+      <div class="panel bad">
+        <h3>Without it</h3>
+        <ul>
+          <li>Your 120 Hz phone game is held at 60 fps by the platform (<a href="https://github.com/godotengine/godot/issues/104179">godot#104179</a>).</li>
+          <li>Or you hard-code 120 and drain the battery, even in battery saver.</li>
+          <li>A throttling device keeps being asked for full frame rate.</li>
+          <li>The player picks Battery in the Game Dashboard and nothing changes.</li>
+          <li>Godot 4 has no power API at all: <code>OS.get_power_state()</code> was removed before 4.0.</li>
+        </ul>
+      </div>
+      <div class="panel good">
+        <h3>With godot-device-power</h3>
+        <ul>
+          <li>One autoload, <code>DevicePower</code>, and one <code>changed</code> signal.</li>
+          <li><code>recommended_fps_cap()</code>: a policy you can read, call with your own state, or replace.</li>
+          <li>Caps are paced to rates the panel can show evenly, never an uneven 60 on a 90 Hz screen.</li>
+          <li>The display is asked for the rate the game actually runs at, seamless-only, so the screen never blanks for a mode switch.</li>
+          <li>A value it cannot read is unknown, and unknown imposes no cap.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>What it reads, and what it does with it</h2>
+    <p class="section-sub">
+      Each signal comes from the platform's own API. On Android the plugin listens
+      for the platform's change notifications, so nothing is polled.
+    </p>
+    <div class="grid">
+
+      <article class="card">
+        <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2v6M15 2v6"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v5"/></svg>
+        <h3>Power source</h3>
+        <p class="iface">ACTION_BATTERY_CHANGED &middot; sysfs &middot; GetSystemPowerStatus &middot; IOKit</p>
+        <p>Plugged in, not &ldquo;charging&rdquo;: a full or charge-limited battery on the charger still counts as external power.</p>
+        <div class="api">DevicePower.get_power_source()</div>
+      </article>
+
+      <article class="card">
+        <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2"/><path d="M6 10v4"/></svg>
+        <h3>Battery saver</h3>
+        <p class="iface">Android power save mode &middot; Windows saver &middot; macOS Low Power Mode</p>
+        <p>Returns <code>true</code>, <code>false</code>, or <code>null</code> when unknown. Saver on caps to the battery rate, even on a charger.</p>
+        <div class="api">DevicePower.is_power_saver_enabled()</div>
+      </article>
+
+      <article class="card">
+        <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h4M8 10v4"/><circle cx="15" cy="11" r="1"/><circle cx="17.5" cy="13.5" r="1"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg>
+        <h3>Game mode</h3>
+        <p class="iface">Android GameManager &middot; API 31+</p>
+        <p>The player's choice in the Game Dashboard wins over the power source: Performance gets the panel's peak, Battery gets 30.</p>
+        <div class="api">DevicePower.get_game_mode()</div>
+      </article>
+
+      <article class="card">
+        <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg>
+        <h3>Thermal status</h3>
+        <p class="iface">PowerManager &middot; API 29+</p>
+        <p>Moderate and Severe heat lower the cap at once, and it recovers only after a cool-down, so the frame rate does not flicker.</p>
+        <div class="api">DevicePower.get_thermal_back_off()</div>
+      </article>
+
+      <article class="card">
+        <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 12l3-3 2 2 4-4"/></svg>
+        <h3>Refresh rates</h3>
+        <p class="iface">Display modes &amp; alternative rates</p>
+        <p>What the panel can run at its current resolution &mdash; as apps are told, not as <code>dumpsys</code> lists it.</p>
+        <div class="api">DevicePower.get_peak_refresh_rate()</div>
+      </article>
+
+      <article class="card">
+        <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>
+        <h3>Frame-rate vote</h3>
+        <p class="iface">Surface.setFrameRate &middot; Android 12+</p>
+        <p>Asks the display for the rate the game runs at, lifting Android 15+'s game default. Re-applied when the surface is recreated.</p>
+        <div class="api">vote_frame_rate = true</div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>What it looks like</h2>
+    <p class="section-sub">The whole integration. Menus and idle screens stay your business: apply your own lower cap on top, and the tighter of the two wins.</p>
+
+    <div class="code-block">
+      <p class="code-label">Follow the recommended cap</p>
+<pre><span class="c-key">func</span> <span class="c-fn">_ready</span>() -&gt; <span class="c-key">void</span>:
+    DevicePower.changed.<span class="c-fn">connect</span>(_apply_cap)
+    <span class="c-fn">_apply_cap</span>()
+
+<span class="c-key">func</span> <span class="c-fn">_apply_cap</span>() -&gt; <span class="c-key">void</span>:
+    <span class="c-key">var</span> cap = DevicePower.<span class="c-fn">recommended_fps_cap</span>(DisplayServer.<span class="c-fn">screen_get_refresh_rate</span>())
+    <span class="c-com"># Checked, not trusted: in a release export a script error returns null.</span>
+    <span class="c-key">if</span> cap <span class="c-key">is</span> <span class="c-key">int</span>:
+        Engine.max_fps = cap</pre>
+    </div>
+
+    <div class="code-block">
+      <p class="code-label">Unknown imposes no cap</p>
+<pre><span class="c-com"># true, false, or null. null means the platform could not tell us.</span>
+<span class="c-key">var</span> saving: <span class="c-key">Variant</span> = DevicePower.<span class="c-fn">is_power_saver_enabled</span>()
+
+<span class="c-com"># fps_cap() with every input unknown returns 0: no cap,</span>
+<span class="c-com"># V-Sync and the display decide. Nothing is guessed.</span>
+<span class="c-key">if</span> DevicePower.<span class="c-fn">get_power_source</span>() == DevicePower.PowerSource.UNKNOWN:
+    <span class="c-key">pass</span>  <span class="c-com"># Not an error. A desktop, the web, or a sandbox that hides sysfs.</span></pre>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>The policy, in one table</h2>
+    <p class="section-sub">
+      <code>fps_cap()</code> is a pure static function. Rows are in priority order;
+      heat is applied last and only ever lowers the cap. Heat wins over
+      Performance mode: a request for smoothness does not outrank a device that
+      is throttling.
+    </p>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>State</th><th>Cap</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>OS game mode Performance</td><td>The panel's peak refresh rate (at most 240)</td></tr>
+          <tr><td>OS game mode Battery</td><td><code>battery_mode_fps</code> (30)</td></tr>
+          <tr><td>Battery saver on</td><td><code>battery_fps</code> (60), even on a charger</td></tr>
+          <tr><td>On battery</td><td><code>battery_fps</code> (60)</td></tr>
+          <tr><td>On external power</td><td><code>0</code> &mdash; no cap; V-Sync and the display decide</td></tr>
+          <tr><td>Unknown</td><td><code>0</code> &mdash; unknown imposes nothing</td></tr>
+          <tr class="then"><td><strong>then</strong> thermal Moderate</td><td>At most <code>battery_fps</code> (60), paced down</td></tr>
+          <tr class="then"><td><strong>then</strong> thermal Severe or worse</td><td>At most <code>battery_mode_fps</code> (30), paced down</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="after">
+      <strong>Pacing.</strong> Every cap is paced to a rate the panel can show evenly.
+      Power and game-mode caps round <em>up</em>, so they never cost more smoothness than
+      asked for; thermal caps round <em>down</em>, because their point is to shed heat.
+      The thresholds and the 30&nbsp;s cool-down are a starting point, not a
+      measurement &mdash; calibrate them on your hottest scene.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Tested on real devices</h2>
+    <p class="section-sub">
+      Inside a shipping game on Android 16, with charger state faked by
+      <code>dumpsys battery unplug</code> and heat by
+      <code>cmd thermalservice override-status</code>. Resulting frame caps:
+    </p>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>State</th><th>Pixel 10 <span class="dim">60/120 Hz</span></th><th>Lenovo Tab <span class="dim">90 Hz</span></th><th>Galaxy A16 <span class="dim">90 Hz to apps</span></th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Charger</td><td class="num">120</td><td class="num">90</td><td class="num">90</td></tr>
+          <tr><td>Battery</td><td class="num">60</td><td class="num">90</td><td class="num">90</td></tr>
+          <tr><td>Moderate heat</td><td class="num">60</td><td class="num">45</td><td class="num">45</td></tr>
+          <tr><td>Severe heat</td><td class="num">30</td><td class="num">30</td><td class="num">30</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="after">
+      A fixed 90 Hz panel keeps 90 on battery rather than an uneven 60 or a halved 45.
+      On the Pixel 10, 120 vs 60 fps drew 1841 vs 1714 mW (+7%) from Perfetto power
+      rails: worth having on a charger, a reasonable default to give up on battery.
+      Linux sysfs is tested against a fixture tree, not yet on a Steam Deck or a laptop.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Platform support</h2>
+    <p class="section-sub">
+      Unknown is a normal result. It imposes no frame cap, and it is not an error.
+      A read that fails after a good one keeps the last good value, so a momentary
+      error never lifts a battery or heat cap mid-session.
+    </p>
+    <div class="table-scroll">
+      <table class="wide">
+        <thead>
+          <tr><th>Platform</th><th>Power source</th><th>Battery saver</th><th>Game mode</th><th>Thermal</th><th>Refresh-rate vote</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Android, Gradle plugin</td><td>read</td><td>read</td><td>API 31+</td><td>API 29+</td><td><code>Surface.setFrameRate</code></td></tr>
+          <tr><td>Android, no plugin</td><td>polled</td><td>polled</td><td>API 31+, on focus</td><td>API 29+, polled</td><td>same</td></tr>
+          <tr><td>Linux, incl. Steam Deck</td><td>sysfs, polled</td><td class="dim">unknown</td><td class="dim">unknown</td><td class="dim">unknown</td><td class="dim">not made</td></tr>
+          <tr><td>Windows, extension loaded</td><td><code>GetSystemPowerStatus</code></td><td>read</td><td class="dim">unknown</td><td class="dim">unknown</td><td class="dim">not made</td></tr>
+          <tr><td>macOS, extension loaded <span class="dim">(on main, unreleased)</span></td><td>IOKit</td><td>Low Power Mode, macOS 12+</td><td class="dim">unknown</td><td class="dim">unknown</td><td class="dim">not made</td></tr>
+          <tr><td>iOS, web, or Windows/macOS without the extension</td><td class="dim">unknown</td><td class="dim">unknown</td><td class="dim">unknown</td><td class="dim">unknown</td><td class="dim">not made</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="after">
+      The release archives carry the Android plugin, not the Windows or macOS
+      library. To read power on those platforms, build the GDExtension from source
+      with <code>scripts/build_native.sh</code>. Without it they stay on the null
+      backend and impose no cap.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Install it</h2>
+    <p class="section-sub">Godot 4.7.x. For the Android plugin, an export with <strong>Use Gradle Build</strong> on; without it the addon still works through the <code>JavaClassWrapper</code> fallback.</p>
+
+    <div class="code-block">
+      <p class="code-label">From a release (<a href="https://github.com/KevinTCoughlin/godot-device-power/releases/latest">v0.2.0</a>)</p>
+<pre><span class="c-com"># godot-device-power-0.2.0.zip, checked against its .sha256 and its provenance:</span>
+gh attestation verify godot-device-power-0.2.0.zip --repo KevinTCoughlin/godot-device-power
+<span class="c-com"># Extract addons/device_power into your project (the Android AARs are in bin/),</span>
+<span class="c-com"># then enable "Device Power" in Project Settings → Plugins.</span>
+<span class="c-com"># The plugin installs the DevicePower autoload and the Android export plugin.</span></pre>
+    </div>
+
+    <div class="code-block">
+      <p class="code-label">From source</p>
+<pre>git clone https://github.com/KevinTCoughlin/godot-device-power.git
+<span class="c-key">cd</span> godot-device-power
+./scripts/build_android.sh   <span class="c-com"># JDK 21 and the Android SDK</span>
+./scripts/build_native.sh    <span class="c-com"># optional: Windows (from Linux) or macOS (on a Mac)</span></pre>
+    </div>
+
+    <div class="code-block">
+      <p class="code-label">Android export preset</p>
+<pre>Gradle Build → Use Gradle Build: on
+Package → App Category: Game   <span class="c-com"># game modes and the game default frame rate apply only to games</span></pre>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-links">
+      <a href="https://github.com/KevinTCoughlin/godot-device-power">Source</a>
+      <a href="https://github.com/KevinTCoughlin/godot-device-power#api">API</a>
+      <a href="https://github.com/KevinTCoughlin/godot-device-power#policy">Policy</a>
+      <a href="https://github.com/KevinTCoughlin/godot-device-power#platform-support">Platform support</a>
+      <a href="https://github.com/KevinTCoughlin/godot-device-power/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/KevinTCoughlin/godot-device-power/issues">Issues</a>
+      <a href="https://kevintcoughlin.com/godot-xdg-portals/">Sibling: godot-xdg-portals</a>
+    </div>
+    <p>
+      MIT licensed. Not affiliated with the Godot Engine project, Google or Apple.
+      Godot is a trademark of the Godot Foundation.
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>

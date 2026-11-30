@@ -21,9 +21,12 @@ On macOS the same extension reads IOKit's power source and Low Power Mode. If
 it is missing or declines, the result is unknown, which imposes nothing. iOS
 and the web stay unknown.
 
+- Website: <https://kevintcoughlin.com/godot-device-power/>
 - Repository: <https://github.com/KevinTCoughlin/godot-device-power>
 - License: MIT (see [`LICENSE`](LICENSE))
-- Status: 0.2.0. See [What has been tested](#what-has-been-tested).
+- Status: 0.2.0. The macOS read in the GDExtension is on `main` and not yet
+  released (see [`CHANGELOG.md`](CHANGELOG.md)). See
+  [What has been tested](#what-has-been-tested).
 
 ## Why
 
@@ -121,11 +124,14 @@ as supported:
    [releases page](https://github.com/KevinTCoughlin/godot-device-power/releases)
    and verify it against the published `.sha256` file. Releases also carry
    `godot-device-power-<version>-asset-store.zip`, the same addon rooted at
-   `addons/` as published on the Godot Asset Store. From 0.1.2 both archives
+   `addons/` as published on the Godot Asset Store. From 0.2.0 both archives
    also have signed build provenance:
    `gh attestation verify <zip> --repo KevinTCoughlin/godot-device-power`.
 2. Extract its `addons/device_power` directory into your project's `addons/`.
-   It contains the debug and release AARs in `bin/`.
+   It contains the debug and release AARs in `bin/`. It does not contain the
+   Windows or macOS GDExtension: build that from source
+   (see [Windows, macOS and iOS](#windows-macos-and-ios)), or those platforms
+   stay on the null backend.
 3. Enable **Device Power** in *Project → Project Settings → Plugins*. The
    plugin installs the `DevicePower` autoload and registers the export plugin
    that bundles the AAR into Android exports.

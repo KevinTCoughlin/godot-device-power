@@ -26,4 +26,5 @@
 /gdlintrc           export-ignore
 /project.godot      export-ignore
 /scripts            export-ignore
+/site               export-ignore
 /tests              export-ignore
