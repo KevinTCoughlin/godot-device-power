@@ -168,13 +168,15 @@ func test_every_adapter_type_online_is_external() -> void:
 
 
 func test_a_missing_root_is_unknown_without_an_error() -> void:
-	var backend: DevicePowerLinuxBackend = Backend.new("/tmp/device-power-no-such-root")
+	var backend: DevicePowerLinuxBackend = Backend.new(
+		"/tmp/device-power-no-such-root", Callable(), "/tmp/device-power-no-such-acpi"
+	)
 	assert_eq(backend.get_power_source(), -1, "missing sysfs root")
 	assert_eq(backend.get_backend_name(), "linux")
 	assert_false(backend.pushes_changes(), "polled")
 	assert_false(backend.can_vote_frame_rate(), "no compositor vote")
 	assert_false(backend.vote_frame_rate(60.0), "vote is not made")
-	assert_null(backend.is_power_saver_enabled(), "saver")
+	assert_null(backend.is_power_saver_enabled(), "no platform profile, no saver")
 	assert_eq(backend.get_game_mode(), 0, "game mode")
 	assert_eq(backend.get_thermal_status(), -1, "thermal")
 
@@ -197,7 +199,9 @@ func test_the_current_refresh_rate_is_the_only_rate() -> void:
 func test_a_fixture_tree_is_reread_including_through_symlinks() -> void:
 	var base := _make_tree()
 	var root := base.path_join("ps")
-	var backend: DevicePowerLinuxBackend = Backend.new(root, func() -> float: return 90.0)
+	var backend: DevicePowerLinuxBackend = Backend.new(
+		root, func() -> float: return 90.0, base.path_join("acpi")
+	)
 	assert_eq(backend.get_power_source(), 0, "unplugged")
 	_write(base.path_join("real").path_join("ACAD").path_join("online"), "1\n")
 	assert_eq(backend.get_power_source(), 1, "plugged in on the next read, not cached")
@@ -205,7 +209,7 @@ func test_a_fixture_tree_is_reread_including_through_symlinks() -> void:
 	facade.set_backend(backend)
 	assert_eq(facade.get_power_source(), Facade.PowerSource.EXTERNAL, "facade")
 	assert_eq(facade.get_thermal_status(), Facade.ThermalStatus.UNKNOWN, "no heat guess")
-	assert_null(facade.is_power_saver_enabled(), "no saver guess")
+	assert_null(facade.is_power_saver_enabled(), "no platform profile file, no saver guess")
 	assert_eq(facade.recommended_fps_cap(90.0), 0, "external stays uncapped")
 	_write(base.path_join("real").path_join("ACAD").path_join("online"), "0\n")
 	facade.refresh()
@@ -345,6 +349,62 @@ func test_a_failed_read_keeps_the_last_power_source() -> void:
 	DirAccess.remove_absolute(root.path_join("ACAD"))
 	DirAccess.remove_absolute(root.path_join("BAT1"))
 	assert_eq(backend.get_power_source(), -1, "supplies that are gone are a real change")
+	_delete_tree(base)
+
+
+func test_power_saver_from_profile() -> void:
+	var choices := "low-power balanced performance"
+	assert_eq(Backend.power_saver_from_profile("low-power\n", choices), true, "low-power")
+	assert_eq(Backend.power_saver_from_profile("balanced", choices), false, "balanced")
+	assert_eq(Backend.power_saver_from_profile("performance", choices), false, "performance")
+	assert_eq(Backend.power_saver_from_profile("balanced-performance", choices), false, "bal-perf")
+	assert_eq(Backend.power_saver_from_profile("max-power", choices), false, "max-power")
+	assert_eq(
+		Backend.power_saver_from_profile("quiet", "quiet balanced performance"),
+		true,
+		"quiet is Power Saver where there is no low-power"
+	)
+	assert_null(
+		Backend.power_saver_from_profile("quiet", "low-power quiet balanced"),
+		"quiet beside low-power is something else"
+	)
+	assert_null(Backend.power_saver_from_profile("cool", choices), "cool is not saver")
+	assert_null(Backend.power_saver_from_profile("custom", choices), "custom says nothing")
+	assert_null(Backend.power_saver_from_profile("", ""), "no profile file")
+
+
+func test_the_platform_profile_on_disk_is_the_battery_saver() -> void:
+	var base := _make_tree()
+	var acpi := base.path_join("acpi")
+	var profile := acpi.path_join("platform_profile")
+	_write(acpi.path_join("platform_profile_choices"), "low-power balanced performance\n")
+	_write(profile, "balanced\n")
+	var backend: DevicePowerLinuxBackend = Backend.new(
+		base.path_join("ps"), func() -> float: return 60.0, acpi
+	)
+	assert_eq(backend.is_power_saver_enabled(), false, "balanced")
+	_write(profile, "low-power\n")
+	assert_eq(backend.is_power_saver_enabled(), true, "Power Saver, on the next read")
+	# On a charger, so only the saver can cap.
+	_write(base.path_join("real").path_join("ACAD").path_join("online"), "1\n")
+	var facade := make_facade()
+	facade.set_backend(backend)
+	assert_eq(facade.is_power_saver_enabled(), true, "facade")
+	assert_eq(facade.recommended_fps_cap(120.0), 60, "saver caps to the battery rate on a charger")
+	_write(profile, "balanced\n")
+	facade.refresh()
+	assert_eq(facade.recommended_fps_cap(120.0), 0, "balanced on a charger is uncapped")
+	_write(profile, "low-power\n")
+	facade.refresh()
+	facade.free()
+	FileAccess.set_unix_permissions(profile, 0)
+	if FileAccess.open(profile, FileAccess.READ) == null:
+		assert_eq(backend.is_power_saver_enabled(), true, "an unreadable profile keeps it")
+		FileAccess.set_unix_permissions(profile, _READABLE)
+	else:
+		print("  skip: this user can read a mode-000 file")
+	DirAccess.remove_absolute(profile)
+	assert_null(backend.is_power_saver_enabled(), "a profile that is gone is unknown")
 	_delete_tree(base)
 
 

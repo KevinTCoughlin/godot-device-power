@@ -308,7 +308,7 @@ SPDX-License-Identifier: MIT
       <a class="btn btn-ghost" href="https://github.com/KevinTCoughlin/godot-device-power/releases/latest">Download v0.2.0</a>
       <a class="btn btn-ghost" href="https://github.com/KevinTCoughlin/godot-device-power#api">API reference</a>
     </div>
-    <p class="hero-note">Android first: a Kotlin plugin that listens instead of polling, with a fallback for non-Gradle exports. Linux and Steam Deck read the power source from sysfs. Windows and macOS need an optional GDExtension you build yourself. Everywhere else, unknown imposes no cap.</p>
+    <p class="hero-note">Android first: a Kotlin plugin that listens instead of polling, with a fallback for non-Gradle exports. Linux and Steam Deck read the power source and Power Saver from sysfs. Windows and macOS need an optional GDExtension you build yourself. Everywhere else, unknown imposes no cap.</p>
   </div>
 </header>
 
@@ -367,7 +367,7 @@ SPDX-License-Identifier: MIT
       <article class="card">
         <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2"/><path d="M6 10v4"/></svg>
         <h3>Battery saver</h3>
-        <p class="iface">Android power save mode &middot; Windows saver &middot; macOS Low Power Mode</p>
+        <p class="iface">Android power save mode &middot; Windows saver &middot; macOS Low Power Mode &middot; Linux Power Saver</p>
         <p>Returns <code>true</code>, <code>false</code>, or <code>null</code> when unknown. Saver on caps to the battery rate, even on a charger.</p>
         <div class="api">DevicePower.is_power_saver_enabled()</div>
       </article>
@@ -500,7 +500,7 @@ SPDX-License-Identifier: MIT
       A fixed 90 Hz panel keeps 90 on battery rather than an uneven 60 or a halved 45.
       On the Pixel 10, 120 vs 60 fps drew 1841 vs 1714 mW (+7%) from Perfetto power
       rails: worth having on a charger, a reasonable default to give up on battery.
-      Linux sysfs is tested against a fixture tree, not yet on a Steam Deck or a laptop.
+      Linux sysfs is tested against a fixture tree and read once on a plugged-in laptop; unplugging, Power Saver and a Steam Deck are still to do.
     </p>
   </div>
 </section>
@@ -521,7 +521,7 @@ SPDX-License-Identifier: MIT
         <tbody>
           <tr><td>Android, Gradle plugin</td><td>read</td><td>read</td><td>API 31+</td><td>API 29+</td><td><code>Surface.setFrameRate</code></td></tr>
           <tr><td>Android, no plugin</td><td>polled</td><td>polled</td><td>API 31+, on focus</td><td>API 29+, polled</td><td>same</td></tr>
-          <tr><td>Linux, incl. Steam Deck</td><td>sysfs, polled</td><td class="dim">unknown</td><td class="dim">unknown</td><td class="dim">unknown</td><td class="dim">not made</td></tr>
+          <tr><td>Linux, incl. Steam Deck</td><td>sysfs, polled</td><td>Power Saver (platform profile) <span class="dim">(on main, unreleased)</span></td><td class="dim">unknown</td><td class="dim">unknown</td><td class="dim">not made</td></tr>
           <tr><td>Windows, extension loaded</td><td><code>GetSystemPowerStatus</code></td><td>read</td><td class="dim">unknown</td><td class="dim">unknown</td><td class="dim">not made</td></tr>
           <tr><td>macOS, extension loaded <span class="dim">(on main, unreleased)</span></td><td>IOKit</td><td>Low Power Mode, macOS 12+</td><td class="dim">unknown</td><td class="dim">unknown</td><td class="dim">not made</td></tr>
           <tr><td>iOS, web, or Windows/macOS without the extension</td><td class="dim">unknown</td><td class="dim">unknown</td><td class="dim">unknown</td><td class="dim">unknown</td><td class="dim">not made</td></tr>

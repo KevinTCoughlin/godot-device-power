@@ -12,9 +12,9 @@ On Android it ships a small Kotlin plugin that listens for the platform's own
 change notifications, so nothing is polled. Without the plugin (a non-Gradle
 export) it falls back to reading the same state through `JavaClassWrapper`.
 On Linux, including Steam Deck, it reads `/sys/class/power_supply`: Godot 4
-has no power API (`OS.get_power_state()` was removed before 4.0). That
-answers battery versus plugged-in only. Battery saver, game mode and thermal
-status stay unknown there, and there is no portable way to ask the compositor
+has no power API (`OS.get_power_state()` was removed before 4.0). Battery
+saver comes from the firmware's platform profile, which the desktop's Power
+Saver sets. Game mode and thermal status stay unknown there, and there is no portable way to ask the compositor
 for a refresh rate, so the vote is not made. On Windows, a GDExtension reads
 `GetSystemPowerStatus`, including battery saver, when that library is present.
 On macOS the same extension reads IOKit's power source and Low Power Mode. If
@@ -371,6 +371,20 @@ files, and the name the parent device's `subsystem` link points at.
   `ps-controller-battery-*` and the like). `scope` set to `System` is taken
   at its word.
 
+**Battery saver** is `/sys/firmware/acpi/platform_profile`. GNOME's and
+KDE's Power Saver go through power-profiles-daemon or tuned (Fedora's
+tuned-ppd), and so does the automatic one at low battery. Those set the
+profile to `low-power`, or to `quiet` on firmware that has no `low-power`.
+- `low-power` is on.
+- `quiet` is on only when `platform_profile_choices` has no `low-power`.
+- `balanced`, `balanced-performance`, `performance` and `max-power` are
+  off.
+- Any other profile (`cool`, `custom`), or no file, is unknown. That covers
+  a desktop without the firmware interface, a Steam Deck and a sandbox.
+- An unreadable file keeps the last answer.
+
+Saver on caps to `battery_fps` even on a charger, as on Android.
+
 The backend is polled (`poll_interval`, 2 s), same as the Android fallback.
 Plugging in is noticed within that, not by a kernel notification.
 
@@ -397,7 +411,7 @@ all read the same way.
 | --- | --- | --- | --- | --- | --- | --- |
 | Android, Gradle plugin | read | read | API 31+ | API 29+ | modes at the current resolution | `Surface.setFrameRate`, API 31+ |
 | Android, no plugin | read, polled | read, polled | API 31+, on focus | API 29+, polled | same, polled | same |
-| Linux, including Steam Deck | sysfs, polled | unknown | unknown | unknown | current rate only | not made |
+| Linux, including Steam Deck | sysfs, polled | platform profile, polled | unknown | unknown | current rate only | not made |
 | Windows, extension loaded | `GetSystemPowerStatus`, polled | read | unknown | unknown | current rate only | not made |
 | macOS, extension loaded | IOKit, polled | Low Power Mode (macOS 12+) | unknown | unknown | current rate only | not made |
 | iOS, web, or Windows and macOS without the extension | unknown | unknown | unknown | unknown | not read | not made |
@@ -421,7 +435,7 @@ backend and impose no cap.
 | --- | --- | --- |
 | `DevicePowerAndroidPluginBackend` | Android, plugin in the export | The `DevicePowerAndroid` singleton's signals; getters are cached reads. |
 | `DevicePowerAndroidBackend` | Android, no plugin | `JavaClassWrapper`, polled every `poll_interval`; game mode on resume and focus. |
-| `DevicePowerLinuxBackend` | Linux, including Steam Deck | sysfs `power_supply`, polled; current refresh rate only. No saver, game mode, thermal status or frame-rate vote. |
+| `DevicePowerLinuxBackend` | Linux, including Steam Deck | sysfs `power_supply` and `platform_profile`, polled; current refresh rate only. No game mode, thermal status or frame-rate vote. |
 | `DevicePowerNativeBackend` | Windows and macOS, when the GDExtension loaded and `is_supported` is true | Windows: `GetSystemPowerStatus`, including battery saver. macOS: IOKit's providing power source and Low Power Mode. iOS is not built. |
 | `DevicePowerNullBackend` | the web, and Windows, macOS or iOS when the extension is missing | Everything unknown; the policy imposes nothing. |
 | `DevicePowerMockBackend` | tests | Fields you set. |
@@ -527,10 +541,16 @@ override-status 3` to exercise the battery and thermal paths.
 
 - The policy, pacing and vote behaviour, and the `JavaClassWrapper` backend,
   on the three devices above, as part of a shipping game.
-- Linux sysfs: the power-source decision and a fixture tree laid out like the
-  kernel (symlinks, trailing newlines, a zero-length proc read). Not run on a
-  Steam Deck or a laptop. A desktop with no battery reads as unknown and
-  stays uncapped.
+- Linux sysfs:
+  - **Fixtures:** the power-source and battery-saver decisions, against a
+    tree laid out like the kernel's (symlinks, trailing newlines, a
+    zero-length proc read).
+  - **One real read:** on a ThinkPad (Fedora, tuned-ppd), plugged in at
+    `balanced`, it read external power and saver off.
+  - **Not yet:** unplugging and toggling Power Saver on that laptop, and a
+    Steam Deck.
+
+  A desktop with no battery reads as unknown and stays uncapped.
 - The Kotlin plugin, the thermal back-off and the plugin backend: unit tests,
   the GDScript suite against a fake singleton, a Gradle export of the demo,
   and on the same three devices inside the game (Android 16; charger state

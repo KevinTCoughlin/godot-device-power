@@ -10,6 +10,15 @@ Before 1.0 the public API may change in a minor release.
 
 ### Added
 
+- Linux reports battery saver from the firmware's platform profile
+  (`/sys/firmware/acpi/platform_profile`). GNOME's and KDE's Power Saver set
+  it through power-profiles-daemon or tuned, and so does the automatic one at
+  low battery. `low-power` is on, and so is `quiet` where the firmware offers
+  no `low-power`. `balanced` and the performance profiles are off. Anything
+  else, or no file (a desktop, a Steam Deck, a sandbox), stays unknown. An
+  unreadable file keeps the last answer. `DevicePowerLinuxBackend` takes the
+  profile directory as an optional third constructor argument, for tests.
+
 - macOS power source and battery saver from the `DevicePowerNative`
   GDExtension. The power source comes from IOKit's providing power source:
   AC Power is external, also at a charge limit or on a Mac with no battery;
