@@ -51,58 +51,27 @@ that, in one place, with a policy you can read and replace.
 
 ### Godot 4.8 preview
 
-4.8 beta 2 shipped with export templates on 29 October 2026 (engine
-`4.8.beta2.official.cafc17a19`). 4.8 is still a preview. 4.7.2 stays the
-supported engine, and this addon is still built against `4.7.2.stable`.
+4.8 is a preview. 4.7.2 stays the supported engine, and this addon is built
+and shipped against `4.7.2.stable`. CI runs a non-blocking lane on the newest
+4.8 build, now RC 1 (27 November 2026, `4.8.rc1.official.7c97c2977`).
 
-Checked against the official editor, export templates and `godot-lib` AAR:
+What has been checked on 4.8, against the official editor, export templates
+and the `godot-lib` AAR published with each release (Maven Central still ends
+at `4.7.2.stable`):
 
 - The headless GDScript suite and the editor-load smoke test pass, and
-  opening the project does not rewrite `project.godot`. CI ran both on
-  4.8 beta 2 next to 4.7.2. The 4.8 job did not fail the workflow. The
-  lane has since moved to 4.8 RC 1, below.
-- `GodotPlugin`, `SignalInfo`, `UsedByGodot`, `AndroidRuntime` and
-  `JavaClassWrapper` are unchanged. `EditorExportPlugin._get_android_libraries`
-  is unchanged, so the export plugin and the `JavaClassWrapper` fallback use
-  the same calls as on 4.7.2. `scripts/check_godot_lib.sh` compiles the Kotlin
-  plugin against the beta's `godot-lib` AAR (published with the engine
-  release; Maven Central still ends at `4.7.2.stable`).
-- The beta's Android template keeps Kotlin 2.1.21, Java 17, minSdk 24,
-  compile/target SDK 36 and NDK r29. Its Android Gradle Plugin is 8.13.2
-  where 4.7.2's is 8.6.1. This library stays on 8.6.1. On 2 November 2026
-  the same arm64 Gradle release of this demo (the 4.7.2-built plugin AAR,
-  one ABI, release, the same keystore) was 74,545,214 bytes on 4.7.2 and
-  68,248,544 bytes on 4.8 beta 2. `libgodot_android.so` accounts for that:
-  71,114,944 bytes against 64,818,536. The rest of each APK differs by a
-  few hundred bytes. Both APKs are arm64-only, minSdk 24, target SDK 36,
-  and register `DevicePowerAndroid`.
+  opening the project does not rewrite `project.godot`.
+- The plugin API this addon uses is unchanged: `GodotPlugin`, `SignalInfo`,
+  `UsedByGodot`, `AndroidRuntime`, `JavaClassWrapper` and
+  `EditorExportPlugin._get_android_libraries`. `scripts/check_godot_lib.sh`
+  compiles the Kotlin plugin against the 4.8 AAR.
+- The Android template keeps Kotlin 2.1.21, Java 17, minSdk 24, compile and
+  target SDK 36 and NDK r29. Its Android Gradle Plugin is 8.13.2 (4.7.2 has
+  8.6.1); this library stays on 8.6.1.
+- An arm64 release APK of the demo was about 6 MB smaller on 4.8 (beta 2),
+  all of it in `libgodot_android.so`.
 
-The engine-build Python bump (3.9 to 3.10), the BaseButton touch fix and the
-Compatibility multiply-blend fix do not change this addon.
-
-CI tracked 4.8 beta 4 (18 November 2026, `4.8.beta4.official.b070e63b1`)
-after beta 3. Beta 4's Android template keeps the same versions (AGP
-8.13.2, Gradle 8.14.5, Kotlin 2.1.21, SDK 36, NDK 29.0.14206865); only the
-OpenXR vendors dependency moves from 5.2.0-rc1 to 5.2.0-stable. Its Android
-changes are input fixes (hover dispatch, long press, sensor rotation cache,
-startup orientation) and a `@JvmOverloads` `force` parameter on
-`Godot.onConfigurationChanged`, none of which touch the plugin API above. The size figures above are from beta 2.
-
-CI tracked 4.8 beta 5 (24 November 2026, commit `a661dfdbc`) after beta 4.
-The published notes are regression fixes, including a revert of an
-unfinished Linux GameMode integration. They do not change `GodotPlugin`,
-`SignalInfo`, `UsedByGodot`, `JavaClassWrapper` or
-`EditorExportPlugin._get_android_libraries`.
-
-CI now tracks 4.8 RC 1 (27 November 2026, `4.8.rc1.official.7c97c2977`) in
-place of beta 5. A release candidate is still a preview. In the 46 commits
-between beta 5 and RC 1, the only file changed under `platform/android` is
-the Android editor's `BaseGodotEditor.kt`, which is not part of the
-`godot-lib` library the plugin compiles against. The lane stays
-non-blocking. The plugin is still built and shipped against `4.7.2.stable`.
-
-These device checks are still open. On an arm64 device, before treating 4.8
-as supported:
+Still open, on an arm64 device, before 4.8 counts as supported:
 
 - Launch the arm64 Gradle export and confirm `get_backend_name()` is
   `android_plugin`. Launch a non-Gradle export and confirm the
@@ -113,6 +82,10 @@ as supported:
 - Frame cap: the panel's peak on external power, the battery cap on battery,
   the thermal cap when hot, and the same vote still applied after the app
   is backgrounded and resumed.
+
+The per-release notes (beta 2 to RC 1: template versions, APK byte counts,
+what changed under `platform/android`) are in
+[#3](https://github.com/KevinTCoughlin/godot-device-power/issues/3).
 
 ## Installation
 
