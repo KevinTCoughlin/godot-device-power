@@ -47,7 +47,19 @@ extends DevicePowerBackend
 ## [code]hid-...-battery[/code] and the like). A [code]scope[/code] of
 ## [code]System[/code] is taken at its word and none of that applies.
 ##
-## Battery saver, game mode and thermal status are not here. Mapping a raw
+## [b]Battery saver is the platform profile.[/b] GNOME's and KDE's Power
+## Saver, and the automatic one at low battery, go through
+## power-profiles-daemon or tuned, which set the firmware's
+## [code]/sys/firmware/acpi/platform_profile[/code] to [code]low-power[/code],
+## or to [code]quiet[/code] on firmware that has no [code]low-power[/code].
+## So [code]low-power[/code] is on, [code]quiet[/code] is on only when
+## [code]low-power[/code] is not among the choices, and [code]balanced[/code]
+## and the performance profiles are off. Any other profile
+## ([code]cool[/code], [code]custom[/code]), or no file (a desktop, a Steam
+## Deck, a sandbox), is unknown. A file that exists but cannot be read keeps
+## the last answer, as for the power source.
+##
+## Game mode and thermal status are not here. Mapping a raw
 ## zone temperature onto Android's thermal enum would be a guess, so heat
 ## imposes nothing. The frame-rate vote is not made: nothing portable asks a
 ## desktop compositor to change rate. The current refresh rate is reported,
@@ -56,6 +68,16 @@ extends DevicePowerBackend
 
 ## Kernel [code]power_supply[/code] class directory.
 const POWER_SUPPLY_ROOT := "/sys/class/power_supply"
+## Directory holding the firmware's [code]platform_profile[/code] and
+## [code]platform_profile_choices[/code].
+const PLATFORM_PROFILE_DIR := "/sys/firmware/acpi"
+## Platform profiles that mean battery saver is off.
+const _SAVER_OFF_PROFILES := {
+	"balanced": true,
+	"balanced-performance": true,
+	"performance": true,
+	"max-power": true,
+}
 ## [code]DevicePower.PowerSource[/code], copied so this file does not depend
 ## on the facade.
 const _SOURCE_UNKNOWN := -1
@@ -100,13 +122,21 @@ const _PERIPHERAL_NAME_PREFIXES: Array[String] = [
 const _VALUE_MAX_BYTES := 128
 
 var _root: String
+var _profile_dir: String
 var _read_refresh_rate: Callable
 ## The last power source a good read gave, returned when a read fails.
 var _power_source: int = _SOURCE_UNKNOWN
+## The last battery saver a good read gave, returned when a read fails.
+var _power_saver: Variant = null
 
 
-func _init(root: String = POWER_SUPPLY_ROOT, read_refresh_rate: Callable = Callable()) -> void:
+func _init(
+	root: String = POWER_SUPPLY_ROOT,
+	read_refresh_rate: Callable = Callable(),
+	profile_dir: String = PLATFORM_PROFILE_DIR,
+) -> void:
 	_root = root
+	_profile_dir = profile_dir
 	_read_refresh_rate = (
 		read_refresh_rate if read_refresh_rate.is_valid() else _screen_refresh_rate
 	)
@@ -121,6 +151,33 @@ func get_power_source() -> int:
 	if supplies is Dictionary and not read_failed(supplies):
 		_power_source = power_source_from_supplies(supplies)
 	return _power_source
+
+
+func is_power_saver_enabled() -> Variant:
+	var profile: Variant = _read_file(_profile_dir.path_join("platform_profile"))
+	var choices: Variant = _read_file(_profile_dir.path_join("platform_profile_choices"))
+	if profile != null and choices != null:
+		_power_saver = power_saver_from_profile(profile, choices)
+	return _power_saver
+
+
+## Battery saver for a [code]platform_profile[/code] value and the
+## space-separated [code]platform_profile_choices[/code]: [code]true[/code],
+## [code]false[/code], or [code]null[/code] when the profile says neither. An
+## empty profile (no such file) is [code]null[/code].
+static func power_saver_from_profile(profile: String, choices: String) -> Variant:
+	var current := profile.strip_edges()
+	if current == "low-power":
+		return true
+	if current == "quiet":
+		# power-profiles-daemon and tuned fall back to quiet for Power Saver
+		# only when the firmware offers no low-power profile.
+		if "low-power" in choices.split(" ", false):
+			return null
+		return true
+	if _SAVER_OFF_PROFILES.has(current):
+		return false
+	return null
 
 
 func get_refresh_rates() -> PackedFloat32Array:
