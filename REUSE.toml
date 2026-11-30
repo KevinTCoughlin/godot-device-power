@@ -22,6 +22,7 @@ path = [
     ".gitattributes",
     "android-plugin/.gdignore",
     "native/.gdignore",
+    "site/.gdignore",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Kevin Coughlin"
@@ -58,6 +59,8 @@ path = [
     "SECURITY.md",
     "CODE_OF_CONDUCT.md",
     "DCO.txt",
+    "site/icon.png",
+    "site/og-image.png",
     ".github/**",
 ]
 precedence = "aggregate"

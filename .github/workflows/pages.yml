@@ -1,0 +1,63 @@
+# SPDX-FileCopyrightText: 2026 Kevin Coughlin
+#
+# SPDX-License-Identifier: MIT
+
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+# Only the deploy job needs write access; nothing here touches the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy the project site
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The site is one static page plus its icon and preview image, with no
+      # build step and no external assets, so site/ is uploaded as-is.
+      - name: Check the site is self-contained
+        run: |
+          set -euo pipefail
+          test -f site/index.html
+          if grep -nE '(src|href)="https?://(cdn|unpkg|fonts)' site/index.html; then
+            echo "The page must not depend on external assets." >&2
+            exit 1
+          fi
+          echo "site/index.html is self-contained."
+
+      # `enablement: true` turns Pages on through the API when it has never been
+      # configured, instead of failing with "Get Pages site failed". Without it
+      # the first deploy needs a human to set Settings -> Pages -> Source to
+      # "GitHub Actions" before this workflow can ever succeed.
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+        with:
+          enablement: true
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
