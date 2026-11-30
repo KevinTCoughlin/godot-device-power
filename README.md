@@ -24,9 +24,7 @@ and the web stay unknown.
 - Website: <https://kevintcoughlin.com/godot-device-power/>
 - Repository: <https://github.com/KevinTCoughlin/godot-device-power>
 - License: MIT (see [`LICENSE`](LICENSE))
-- Status: 0.2.0. The macOS read in the GDExtension is on `main` and not yet
-  released (see [`CHANGELOG.md`](CHANGELOG.md)). See
-  [What has been tested](#what-has-been-tested).
+- Status: 0.3.0. See [What has been tested](#what-has-been-tested).
 
 ## Why
 
