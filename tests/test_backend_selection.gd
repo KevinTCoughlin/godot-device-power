@@ -23,15 +23,15 @@ func test_linux_reads_sysfs_and_unbridged_platforms_stay_null() -> void:
 	# Windows, macOS and iOS use the GDExtension only when this process loaded
 	# a binary that can read its platform. Without one (no library, or the
 	# Linux build, which declines) they stay null. With one, as on the macOS
-	# CI runner, the binary is selected whatever name is asked about.
+	# CI runner, the binary is selected whatever name is asked about, and it
+	# names itself after the OS it runs on.
 	var probe := DevicePowerNativeBackend.from_runtime()
-	var native_loaded := probe != null
-	if native_loaded:
+	var expected := "null"
+	if probe != null:
+		expected = probe.get_backend_name()
 		probe.release()
-	var native_names := {"Windows": "windows", "macOS": "macos", "iOS": "ios"}
-	for os_name: String in native_names:
+	for os_name: String in ["Windows", "macOS", "iOS"]:
 		var desktop: DevicePowerBackend = Facade.select_backend(os_name, _lookup({}))
-		var expected: String = native_names[os_name] if native_loaded else "null"
 		assert_eq(desktop.get_backend_name(), expected, os_name)
 		desktop.release()
 
