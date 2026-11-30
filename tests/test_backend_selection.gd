@@ -20,11 +20,20 @@ func test_linux_reads_sysfs_and_unbridged_platforms_stay_null() -> void:
 	for os_name: String in ["Web", "FreeBSD"]:
 		var backend: DevicePowerBackend = Facade.select_backend(os_name, _lookup({}))
 		assert_eq(backend.get_backend_name(), "null", os_name)
-	# Windows, macOS and iOS use the GDExtension only when this process can
-	# read them. The Linux binary reports unsupported, so they stay null here.
+	# Windows, macOS and iOS use the GDExtension only when this process loaded
+	# a binary that can read its platform. Without one (no library, or the
+	# Linux build, which declines) they stay null. With one, as on the macOS
+	# CI runner, the binary is selected whatever name is asked about, and it
+	# names itself after the OS it runs on.
+	var probe := DevicePowerNativeBackend.from_runtime()
+	var expected := "null"
+	if probe != null:
+		expected = probe.get_backend_name()
+		probe.release()
 	for os_name: String in ["Windows", "macOS", "iOS"]:
 		var desktop: DevicePowerBackend = Facade.select_backend(os_name, _lookup({}))
-		assert_eq(desktop.get_backend_name(), "null", os_name)
+		assert_eq(desktop.get_backend_name(), expected, os_name)
+		desktop.release()
 
 
 func test_android_prefers_the_plugin() -> void:

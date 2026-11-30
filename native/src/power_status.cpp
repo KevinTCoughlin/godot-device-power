@@ -9,7 +9,6 @@ namespace {
 constexpr int kSourceUnknown = -1;
 constexpr int kSourceBattery = 0;
 constexpr int kSourceExternal = 1;
-constexpr int kSaverUnknown = -1;
 constexpr int kSaverOff = 0;
 constexpr int kSaverOn = 1;
 constexpr int kNoBattery = 128;

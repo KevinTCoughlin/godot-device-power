@@ -4,7 +4,7 @@
 
 #pragma once
 
-// What GetSystemPowerStatus (and the Apple scaffold) report, before it is
+// What GetSystemPowerStatus (and the macOS read, translated) report, before it is
 // turned into the addon's PowerSource / battery-saver values. No Godot and
 // no platform headers, so the host test can compile it.
 

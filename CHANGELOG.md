@@ -8,6 +8,22 @@ Before 1.0 the public API may change in a minor release.
 
 ## [Unreleased]
 
+### Added
+
+- macOS power source and battery saver from the `DevicePowerNative`
+  GDExtension. The power source comes from IOKit's providing power source:
+  AC Power is external, also at a charge limit or on a Mac with no battery;
+  Battery Power is the battery; UPS Power is unknown. Battery saver is Low
+  Power Mode, macOS 12 and later. `scripts/build_native.sh` builds a
+  universal (x86_64 + arm64) library on a Mac. A new `Native macOS` workflow
+  builds it, checks that it is universal and links IOKit, loads it in Godot
+  4.7.2 on a macOS runner and reads. It runs only when the native code
+  changes, because macOS minutes are expensive. The runner has no battery, so
+  unplugging and Low Power Mode are not exercised. iOS is still not built.
+- `tests/smoke_native.gd` checks a supported build as well as the Linux one:
+  a successful read, values in range, and the facade selecting the native
+  backend. Set `DEVICE_POWER_EXPECT_SOURCE` to check the value too.
+
 ## [0.2.0] - 2026-11-29
 
 ### Added

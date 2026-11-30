@@ -8,8 +8,10 @@
 #
 #   scripts/build_native.sh
 #
-# Needs g++, scons, and the MinGW cross compiler x86_64-w64-mingw32-g++.
-# godot-cpp is cloned into native/.godot-cpp unless GODOT_CPP points at a
+# On Linux it builds the Linux and Windows libraries, and needs g++, scons,
+# and the MinGW cross compiler x86_64-w64-mingw32-g++. On macOS it builds the
+# universal (x86_64 + arm64) macOS library, and needs the Xcode command line
+# tools and scons. godot-cpp is cloned into native/.godot-cpp unless GODOT_CPP points at a
 # checkout. Libraries are installed into addons/device_power/bin/native/,
 # which is gitignored. Single precision, api_version 4.7.
 
@@ -37,7 +39,8 @@ if ! command -v scons >/dev/null 2>&1; then
 	echo "scons is required (https://scons.org)." >&2
 	exit 1
 fi
-if ! command -v x86_64-w64-mingw32-g++ >/dev/null 2>&1; then
+HOST="$(uname -s)"
+if [[ "${HOST}" != "Darwin" ]] && ! command -v x86_64-w64-mingw32-g++ >/dev/null 2>&1; then
 	echo "x86_64-w64-mingw32-g++ is required to cross-compile the Windows library." >&2
 	exit 1
 fi
@@ -51,10 +54,18 @@ export GODOT_CPP
 
 step "GDExtension (api 4.7, single precision)"
 cd "${REPO_ROOT}/native"
-jobs="$(nproc)"
+if [[ "${HOST}" == "Darwin" ]]; then
+	jobs="$(sysctl -n hw.ncpu)"
+else
+	jobs="$(nproc)"
+fi
 for target in template_debug template_release; do
-	scons platform=linux "target=${target}" arch=x86_64 api_version=4.7 "-j${jobs}"
-	scons platform=windows "target=${target}" arch=x86_64 api_version=4.7 "-j${jobs}"
+	if [[ "${HOST}" == "Darwin" ]]; then
+		scons platform=macos "target=${target}" arch=universal api_version=4.7 "-j${jobs}"
+	else
+		scons platform=linux "target=${target}" arch=x86_64 api_version=4.7 "-j${jobs}"
+		scons platform=windows "target=${target}" arch=x86_64 api_version=4.7 "-j${jobs}"
+	fi
 done
 
 step "install into the addon"
@@ -81,6 +92,7 @@ gdextension="${dest}/device_power_native.gdextension"
 		core="${base#libdevice_power.}"
 		core="${core%.so}"
 		core="${core%.dll}"
+		core="${core%.dylib}"
 		platform="${core%%.*}"
 		rest="${core#*.}"
 		target="${rest%%.*}"
@@ -89,7 +101,12 @@ gdextension="${dest}/device_power_native.gdextension"
 		if [[ "${target}" == "template_release" ]]; then
 			build="release"
 		fi
-		printf '%s.%s.%s = "%s"\n' "${platform}" "${build}" "${arch}" "${base}"
+		if [[ "${arch}" == "universal" ]]; then
+			# One binary for both Mac architectures: no arch tag to match.
+			printf '%s.%s = "%s"\n' "${platform}" "${build}" "${base}"
+		else
+			printf '%s.%s.%s = "%s"\n' "${platform}" "${build}" "${arch}" "${base}"
+		fi
 	done
 } >"${gdextension}"
 

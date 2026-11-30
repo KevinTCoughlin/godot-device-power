@@ -1,0 +1,77 @@
+# SPDX-FileCopyrightText: 2026 Kevin Coughlin
+#
+# SPDX-License-Identifier: MIT
+
+# The macOS build of the native power backend, loaded in Godot on a macOS
+# runner. macOS minutes cost about ten times Linux minutes, so this runs only
+# when the native code, its scripts or this workflow change, and it is not a
+# required check.
+#
+# The runner has no battery: the read must succeed and report external power
+# with Low Power Mode off. Unplugging and Low Power Mode cannot be exercised
+# here; those stay on the hardware checklist.
+
+name: Native macOS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - native/**
+      - scripts/build_native.sh
+      - scripts/smoke_native.sh
+      - tests/smoke_native.gd
+      - addons/device_power/backends/native_backend.gd
+      - .github/workflows/native-macos.yml
+  pull_request:
+    paths:
+      - native/**
+      - scripts/build_native.sh
+      - scripts/smoke_native.sh
+      - tests/smoke_native.gd
+      - addons/device_power/backends/native_backend.gd
+      - .github/workflows/native-macos.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: Native power backend (macOS universal build, Godot load)
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: chickensoft-games/setup-godot@ac93246ea68518a384c1c280a496e5989341f2f6 # v2.4.3
+        with:
+          version: "4.7.2"
+          use-dotnet: false
+          include-templates: false
+      - name: SCons
+        run: pipx install scons==4.11.1
+      - name: Build the extension and run the mapping test
+        run: ./scripts/build_native.sh
+      - name: The library is universal and links only system frameworks
+        run: |
+          set -euo pipefail
+          for target in template_debug template_release; do
+            library="addons/device_power/bin/native/libdevice_power.macos.${target}.universal.dylib"
+            lipo -info "${library}" | grep -q x86_64
+            lipo -info "${library}" | grep -q arm64
+            nm -gU "${library}" | grep -q '_device_power_library_init$'
+            otool -L "${library}" | grep -q IOKit.framework
+          done
+          cat addons/device_power/bin/native/device_power_native.gdextension
+      - name: Load the macOS build in Godot and read
+        env:
+          DEVICE_POWER_EXPECT_SOURCE: "1"
+        run: ./scripts/smoke_native.sh
+      - name: GDScript suite with the extension installed
+        run: ./scripts/run_tests.sh

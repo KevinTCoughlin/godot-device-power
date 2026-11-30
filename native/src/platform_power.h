@@ -6,18 +6,17 @@
 
 #include "power_status.h"
 
-// The platform read. On Windows this is GetSystemPowerStatus. On Apple it is
-// the scaffold in apple_power.mm, which is not built by CI. Everywhere else
-// the read is unsupported and returns an invalid status.
+// The platform read. On Windows this is GetSystemPowerStatus. On macOS it is
+// IOKit's providing power source and Low Power Mode (apple_power.mm).
+// Everywhere else the read is unsupported and returns an invalid status.
 //
 // valid must be false only when the platform call itself failed: the addon
 // keeps its last good value for that, and reports a valid read's unknown as
-// unknown. An Apple read that replaces the scaffold must keep that split.
+// unknown.
 
 RawSystemPower read_platform_power();
 
-// True when this binary contains a platform read we are willing to ship.
-// The Linux build returns false so loading the library on a CI runner does
-// not pretend to know the battery. The Apple scaffold also returns false
-// until a macOS or iOS binary has actually been loaded in Godot.
+// True when this binary contains a platform read we are willing to ship:
+// Windows and macOS. The Linux build returns false so loading the library on
+// a CI runner does not pretend to know the battery. iOS is not built.
 bool platform_power_is_supported();
