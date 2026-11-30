@@ -17,9 +17,9 @@ answers battery versus plugged-in only. Battery saver, game mode and thermal
 status stay unknown there, and there is no portable way to ask the compositor
 for a refresh rate, so the vote is not made. On Windows, a GDExtension reads
 `GetSystemPowerStatus`, including battery saver, when that library is present.
-If it is missing or declines, the result is unknown, which imposes nothing.
-macOS and iOS have an unbuilt scaffold for the same extension and stay
-unknown, as does the web.
+On macOS the same extension reads IOKit's power source and Low Power Mode. If
+it is missing or declines, the result is unknown, which imposes nothing. iOS
+and the web stay unknown.
 
 - Repository: <https://github.com/KevinTCoughlin/godot-device-power>
 - License: MIT (see [`LICENSE`](LICENSE))
@@ -393,20 +393,20 @@ all read the same way.
 | Android, no plugin | read, polled | read, polled | API 31+, on focus | API 29+, polled | same, polled | same |
 | Linux, including Steam Deck | sysfs, polled | unknown | unknown | unknown | current rate only | not made |
 | Windows, extension loaded | `GetSystemPowerStatus`, polled | read | unknown | unknown | current rate only | not made |
-| macOS, iOS | unknown until the Apple scaffold is built | unknown | unknown | unknown | not read | not made |
-| Web, or Windows without the extension | unknown | unknown | unknown | unknown | not read | not made |
+| macOS, extension loaded | IOKit, polled | Low Power Mode (macOS 12+) | unknown | unknown | current rate only | not made |
+| iOS, web, or Windows and macOS without the extension | unknown | unknown | unknown | unknown | not read | not made |
 
 On Android, an older API level is unknown for that one value, and so is a
 read that fails before any has succeeded. The rest still work. A read that
 fails after a good one keeps that value, on every backend that reads (both
-Android backends, Linux and the Windows extension): a binder call, sysfs
+Android backends, Linux and the Windows and macOS extension): a binder call, sysfs
 file or `GetSystemPowerStatus` that errors for a moment must not lift a
 battery or heat cap mid-session. There is no staleness bound; the next good
 read replaces it, including one that reports unknown. If the plugin is
 missing or speaks another API, the addon uses the `JavaClassWrapper`
 backend, then the null backend. Linux with no `power_supply` class (a
 desktop, or a sandbox that hides sysfs) is unknown and stays uncapped.
-Windows without the GDExtension, macOS, iOS and the web stay on the null
+Windows and macOS without the GDExtension, iOS and the web stay on the null
 backend and impose no cap.
 
 ## Backends
@@ -416,7 +416,7 @@ backend and impose no cap.
 | `DevicePowerAndroidPluginBackend` | Android, plugin in the export | The `DevicePowerAndroid` singleton's signals; getters are cached reads. |
 | `DevicePowerAndroidBackend` | Android, no plugin | `JavaClassWrapper`, polled every `poll_interval`; game mode on resume and focus. |
 | `DevicePowerLinuxBackend` | Linux, including Steam Deck | sysfs `power_supply`, polled; current refresh rate only. No saver, game mode, thermal status or frame-rate vote. |
-| `DevicePowerNativeBackend` | Windows, when the GDExtension loaded and `is_supported` is true | `GetSystemPowerStatus`, including battery saver. macOS and iOS stay unsupported until their scaffold is built. |
+| `DevicePowerNativeBackend` | Windows and macOS, when the GDExtension loaded and `is_supported` is true | Windows: `GetSystemPowerStatus`, including battery saver. macOS: IOKit's providing power source and Low Power Mode. iOS is not built. |
 | `DevicePowerNullBackend` | the web, and Windows, macOS or iOS when the extension is missing | Everything unknown; the policy imposes nothing. |
 | `DevicePowerMockBackend` | tests | Fields you set. |
 
@@ -460,16 +460,34 @@ one read, so the addon can tell the two apart; `get_power_source()` and
 current refresh rate comes from `DisplayServer`; other modes are not
 visible, and there is no frame-rate vote.
 
-The Linux build of the same library loads and returns `is_supported() == false`,
-so a Linux machine that has the file installed does not start capping. macOS
-and iOS are `native/src/apple_power.mm`. That file is not compiled here, and
-support stays off, because Godot 4.7 logs an error when a `.gdextension` has
-no library for the running OS: shipping an entry without a real binary would
-be worse than staying on the null backend. Apple's thermal states are not
-mapped onto Android's `ThermalStatus`.
+On macOS the read is `native/src/apple_power.mm`, one universal (x86_64 +
+arm64) library. The power source is IOKit's providing power source:
+- **AC Power** is external, also when the battery is held at a charge limit.
+  A Mac with no battery reports AC Power, so a desktop is external.
+- **Battery Power** is the battery.
+- **UPS Power** is unknown. The addon doesn't guess whether a desktop on a
+  UPS should save power.
 
-`./scripts/build_native.sh` needs a C++ compiler, scons, and
-`x86_64-w64-mingw32-g++`. It clones godot-cpp (or uses `GODOT_CPP`).
+Battery saver is `NSProcessInfo.isLowPowerModeEnabled`. Earlier than
+macOS 12 the Mac has no Low Power Mode, so it reads as off. A snapshot that
+can't be taken is a failed read and keeps the last good value. No permission
+or entitlement is needed. Apple's thermal states are not mapped onto
+Android's `ThermalStatus`.
+
+iOS is not built. Its read would be `UIDevice.batteryState` and the same Low
+Power Mode flag, but it has not been loaded on a device.
+
+The Linux build of the same library loads and returns
+`is_supported() == false`, so a Linux machine that has the file installed
+does not start capping.
+
+On Linux, `./scripts/build_native.sh` builds the Linux and Windows libraries;
+it needs a C++ compiler, scons, and `x86_64-w64-mingw32-g++`. On macOS it
+builds the macOS library; it needs the Xcode command line tools and scons. It
+clones godot-cpp (or uses `GODOT_CPP`). The `Native macOS` workflow builds
+and loads the macOS library on a macOS runner whenever the native code
+changes. The runner has no battery, so it checks that a read succeeds and
+reports external power; unplugging and Low Power Mode are untested.
 
 ### Release exports
 

@@ -5,8 +5,8 @@ class_name DevicePowerNativeBackend
 extends DevicePowerBackend
 
 ## Power source and battery saver from the [code]DevicePowerNative[/code]
-## GDExtension, on Windows today. macOS and iOS have a scaffold that does not
-## report itself as supported, so they stay on [DevicePowerNullBackend].
+## GDExtension, on Windows and macOS. iOS is not built, so it stays on
+## [DevicePowerNullBackend].
 ##
 ## The extension is optional. If it is missing, built for another platform,
 ## or [method is_supported] is false, [method from_runtime] returns null and
@@ -15,7 +15,8 @@ extends DevicePowerBackend
 ## [b]A failed read keeps the last answer.[/b] Each read is the extension's
 ## [code]read_power_status()[/code], whose [code]valid[/code] is
 ## [code]false[/code] when the platform call failed (a failed
-## [code]GetSystemPowerStatus[/code] on Windows). The power source and
+## [code]GetSystemPowerStatus[/code] on Windows, or a power-source snapshot
+## IOKit could not take on macOS). The power source and
 ## battery saver then stay what the last good read said, or unknown if there
 ## has been none. A good read that reports unknown, such as an AC line of
 ## 255 on a machine with a battery, is the platform's answer and replaces
