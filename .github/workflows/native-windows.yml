@@ -1,0 +1,123 @@
+# SPDX-FileCopyrightText: 2026 Kevin Coughlin
+#
+# SPDX-License-Identifier: MIT
+
+# The Windows build of the native power backend, built with MSVC and loaded
+# in Godot on a Windows runner. Windows minutes cost twice Linux minutes, so
+# this runs only when the native code, its scripts or this workflow change,
+# and it is not a required check.
+#
+# The runner is a VM with no battery: the read must succeed and report
+# external power with battery saver off. Unplugging and battery saver cannot
+# be exercised here; those stay on the hardware checklist.
+
+name: Native Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - native/**
+      - scripts/build_native.sh
+      - scripts/smoke_native.sh
+      - tests/smoke_native.gd
+      - addons/device_power/backends/native_backend.gd
+      - .github/workflows/native-windows.yml
+  pull_request:
+    paths:
+      - native/**
+      - scripts/build_native.sh
+      - scripts/smoke_native.sh
+      - tests/smoke_native.gd
+      - addons/device_power/backends/native_backend.gd
+      - .github/workflows/native-windows.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  windows:
+    name: Native power backend (Windows ${{ matrix.arch }} MSVC build, Godot load)
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            arch: x86_64
+            machine: "8664 machine (x64)"
+          - runner: windows-11-arm
+            arch: arm64
+            machine: "AA64 machine (ARM64)"
+    env:
+      NATIVE_ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: chickensoft-games/setup-godot@ac93246ea68518a384c1c280a496e5989341f2f6 # v2.4.3
+        with:
+          version: "4.7.2"
+          use-dotnet: false
+          include-templates: false
+          # Its cache keeps only the GUI editor; the console build below comes
+          # from a fresh download of the official zip.
+          cache: false
+      # setup-godot links the GUI-subsystem editor as an extension-less
+      # "godot". The console build next to it prints to the step log and is
+      # one Git Bash can run by name.
+      - name: Use the console Godot binary
+        run: |
+          set -euo pipefail
+          console="$(find "${HOME}/godot" -name 'Godot_v4.7.2-stable_*_console.exe' | head -n 1)"
+          test -n "${console}"
+          echo "GODOT=${console}" >>"${GITHUB_ENV}"
+          "${console}" --headless --version
+      - name: SCons
+        run: pipx install scons==4.11.1
+      - name: Build the extension and run the mapping test
+        run: ./scripts/build_native.sh
+      - name: The library is ${{ matrix.arch }}, exports the entry point and links only system DLLs
+        env:
+          MACHINE: ${{ matrix.machine }}
+        run: |
+          set -euo pipefail
+          vswhere="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
+          dumpbin="$("${vswhere}" -latest -products '*' -find 'VC/Tools/MSVC/**/dumpbin.exe' | head -n 1 | tr -d '\r')"
+          test -n "${dumpbin}"
+          dumpbin="$(cygpath -u "${dumpbin}")"
+          # dumpbin writes CRLF; strip the CR so line ends match.
+          inspect() { "${dumpbin}" -nologo "$@" | tr -d '\r'; }
+          for target in template_debug template_release; do
+            library="addons/device_power/bin/native/libdevice_power.windows.${target}.${NATIVE_ARCH}.dll"
+            # Captured first: grep -q exiting early would fail the pipe.
+            headers="$(inspect -headers "${library}")"
+            exports="$(inspect -exports "${library}")"
+            dependents="$(inspect -dependents "${library}")"
+            grep -qF "${MACHINE}" <<<"${headers}"
+            grep -qE ' device_power_library_init$' <<<"${exports}"
+            echo "${dependents}"
+            grep -qi 'KERNEL32.dll' <<<"${dependents}"
+            # The C++ runtime is linked statically: nothing to redistribute.
+            if grep -qiE 'MSVCP|VCRUNTIME|api-ms-win-crt' <<<"${dependents}"; then
+              echo "${library} needs the MSVC runtime" >&2
+              exit 1
+            fi
+          done
+          cat addons/device_power/bin/native/device_power_native.gdextension
+      - name: Load the Windows build in Godot and read
+        env:
+          DEVICE_POWER_EXPECT_SOURCE: "1"
+        run: ./scripts/smoke_native.sh
+      - name: GDScript suite with the extension installed
+        run: ./scripts/run_tests.sh
