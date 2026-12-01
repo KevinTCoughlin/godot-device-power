@@ -7,8 +7,8 @@ extends SceneTree
 ## the installed library this fails on purpose.
 ##
 ## On Linux the library must load and refuse to report a power source. On
-## macOS it must load, report itself supported, make a successful read, and
-## be the backend the facade selects. Set DEVICE_POWER_EXPECT_SOURCE to the
+## Windows and macOS it must load, report itself supported, make a successful
+## read, and be the backend the facade selects. Set DEVICE_POWER_EXPECT_SOURCE to the
 ## [enum DevicePower.PowerSource] value the machine should report (a CI runner
 ## has no battery, so 1, external) to check the value as well as its range.
 
@@ -24,7 +24,7 @@ func _initialize() -> void:
 		_fail("DevicePowerNative did not instantiate")
 		return
 	match OS.get_name():
-		"macOS":
+		"Windows", "macOS":
 			_check_supported(native)
 		_:
 			_check_unsupported(native)

@@ -8,6 +8,19 @@ Before 1.0 the public API may change in a minor release.
 
 ## [Unreleased]
 
+### Added
+
+- A `Native Windows` workflow builds the `DevicePowerNative` extension with
+  MSVC on Windows runners (x86_64 and arm64), checks each DLL's machine type,
+  entry point and that it needs no MSVC runtime, loads it in Godot 4.7.2 and
+  reads the power status, then runs the suite. Until now the Windows read was
+  only cross-compiled. Like `Native macOS`, it runs only when the native code
+  changes and is not a required check. The runners have no battery, so
+  unplugging and battery saver are not exercised.
+- `scripts/build_native.sh` builds the Windows library with MSVC when run
+  from Git Bash on Windows (`NATIVE_ARCH` picks x86_64 or arm64), and the
+  mapping test falls back to `clang++` when there is no `g++`.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

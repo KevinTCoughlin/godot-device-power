@@ -11,7 +11,10 @@
 # On Linux it builds the Linux and Windows libraries, and needs g++, scons,
 # and the MinGW cross compiler x86_64-w64-mingw32-g++. On macOS it builds the
 # universal (x86_64 + arm64) macOS library, and needs the Xcode command line
-# tools and scons. godot-cpp is cloned into native/.godot-cpp unless GODOT_CPP points at a
+# tools and scons. On Windows (Git Bash) it builds the Windows library with
+# MSVC for NATIVE_ARCH (x86_64 unless set; arm64 on an Arm machine), and needs
+# Visual Studio's C++ tools, scons, and a g++ or clang++ for the mapping test.
+# godot-cpp is cloned into native/.godot-cpp unless GODOT_CPP points at a
 # checkout. Libraries are installed into addons/device_power/bin/native/,
 # which is gitignored. Single precision, api_version 4.7.
 
@@ -27,20 +30,37 @@ step() {
 	echo "==> $*"
 }
 
+HOST="$(uname -s)"
+case "${HOST}" in
+MINGW* | MSYS* | CYGWIN*) HOST="Windows" ;;
+esac
+
 step "power-status mapping"
-mapping_test="$(mktemp)"
-g++ -std=c++17 -Wall -Wextra -Werror -I native/src \
+host_cxx=""
+for candidate in g++ clang++; do
+	if command -v "${candidate}" >/dev/null 2>&1; then
+		host_cxx="${candidate}"
+		break
+	fi
+done
+if [[ -z "${host_cxx}" ]]; then
+	echo "g++ or clang++ is required for the power-status mapping test." >&2
+	exit 1
+fi
+# The .exe suffix lets Windows run it; elsewhere it is only a name.
+mapping_dir="$(mktemp -d)"
+mapping_test="${mapping_dir}/test_power_status.exe"
+"${host_cxx}" -std=c++17 -Wall -Wextra -Werror -I native/src \
 	native/src/power_status.cpp native/tests/test_power_status.cpp \
 	-o "${mapping_test}"
 "${mapping_test}"
-rm -f "${mapping_test}"
+rm -rf "${mapping_dir}"
 
 if ! command -v scons >/dev/null 2>&1; then
 	echo "scons is required (https://scons.org)." >&2
 	exit 1
 fi
-HOST="$(uname -s)"
-if [[ "${HOST}" != "Darwin" ]] && ! command -v x86_64-w64-mingw32-g++ >/dev/null 2>&1; then
+if [[ "${HOST}" != "Darwin" && "${HOST}" != "Windows" ]] && ! command -v x86_64-w64-mingw32-g++ >/dev/null 2>&1; then
 	echo "x86_64-w64-mingw32-g++ is required to cross-compile the Windows library." >&2
 	exit 1
 fi
@@ -56,12 +76,16 @@ step "GDExtension (api 4.7, single precision)"
 cd "${REPO_ROOT}/native"
 if [[ "${HOST}" == "Darwin" ]]; then
 	jobs="$(sysctl -n hw.ncpu)"
+elif [[ "${HOST}" == "Windows" ]]; then
+	jobs="${NUMBER_OF_PROCESSORS:-2}"
 else
 	jobs="$(nproc)"
 fi
 for target in template_debug template_release; do
 	if [[ "${HOST}" == "Darwin" ]]; then
 		scons platform=macos "target=${target}" arch=universal api_version=4.7 "-j${jobs}"
+	elif [[ "${HOST}" == "Windows" ]]; then
+		scons platform=windows "target=${target}" "arch=${NATIVE_ARCH:-x86_64}" api_version=4.7 "-j${jobs}"
 	else
 		scons platform=linux "target=${target}" arch=x86_64 api_version=4.7 "-j${jobs}"
 		scons platform=windows "target=${target}" arch=x86_64 api_version=4.7 "-j${jobs}"
@@ -73,7 +97,8 @@ dest="${REPO_ROOT}/addons/device_power/bin/native"
 rm -rf "${dest}"
 mkdir -p "${dest}"
 shopt -s nullglob
-libs=(bin/libdevice_power.*)
+# Only the libraries: MSVC also leaves .lib, .exp and .pdb files next to them.
+libs=(bin/libdevice_power.*.so bin/libdevice_power.*.dll bin/libdevice_power.*.dylib)
 if [[ ${#libs[@]} -eq 0 ]]; then
 	echo "no GDExtension libraries were built" >&2
 	exit 1

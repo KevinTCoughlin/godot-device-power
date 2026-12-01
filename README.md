@@ -474,11 +474,14 @@ does not start capping.
 
 On Linux, `./scripts/build_native.sh` builds the Linux and Windows libraries;
 it needs a C++ compiler, scons, and `x86_64-w64-mingw32-g++`. On macOS it
-builds the macOS library; it needs the Xcode command line tools and scons. It
-clones godot-cpp (or uses `GODOT_CPP`). The `Native macOS` workflow builds
-and loads the macOS library on a macOS runner whenever the native code
-changes. The runner has no battery, so it checks that a read succeeds and
-reports external power; unplugging and Low Power Mode are untested.
+builds the macOS library; it needs the Xcode command line tools and scons.
+From Git Bash on Windows it builds the Windows library with MSVC
+(`NATIVE_ARCH=arm64` on an Arm machine); it needs Visual Studio's C++ tools
+and scons. It clones godot-cpp (or uses `GODOT_CPP`). The `Native macOS` and
+`Native Windows` workflows build and load the library on macOS and Windows
+(x86_64 and arm64) runners whenever the native code changes. The runners
+have no battery, so they check that a read succeeds and reports external
+power; unplugging, Low Power Mode and battery saver are untested.
 
 ### Release exports
 
