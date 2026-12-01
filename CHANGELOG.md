@@ -20,6 +20,17 @@ Before 1.0 the public API may change in a minor release.
 - `scripts/build_native.sh` builds the Windows library with MSVC when run
   from Git Bash on Windows (`NATIVE_ARCH` picks x86_64 or arm64), and the
   mapping test falls back to `clang++` when there is no `g++`.
+- iOS power source and battery saver from the `DevicePowerNative`
+  GDExtension, not yet tested on a device. The power source is
+  `UIDevice.batteryState`, with battery monitoring turned on by the first
+  read: Charging and Full are external, Unplugged is the battery, Unknown is
+  unknown. Battery saver is Low Power Mode. A read off the main thread is a
+  failed read. Thermal state is not mapped, as on the Mac.
+  `NATIVE_PLATFORM=ios scripts/build_native.sh` builds it on a Mac, for
+  devices and the Simulator, as one xcframework per build type. The native
+  workflow, now `Native macOS and iOS`, builds it and checks each slice's
+  architectures, platform, entry point and that it links UIKit and not
+  IOKit. It does not load it.
 
 ## [0.3.0] - 2026-11-29
 

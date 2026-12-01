@@ -2,10 +2,12 @@
 //
 // SPDX-License-Identifier: MIT
 
-// The macOS read. Built only for platform=macos (see native/SConstruct).
+// The macOS and iOS reads. Built only for platform=macos and platform=ios
+// (see native/SConstruct).
 //
-// Power source: IOPSGetProvidingPowerSourceType on an IOPSCopyPowerSourcesInfo
-// snapshot. No extra permission or entitlement is needed.
+// macOS power source: IOPSGetProvidingPowerSourceType on an
+// IOPSCopyPowerSourcesInfo snapshot. No extra permission or entitlement is
+// needed.
 //   - "AC Power" is external power, also when the battery is not charging (a
 //     charge limit, or Optimized Battery Charging holding at 80%). A Mac with
 //     no battery at all reports AC Power, so a desktop is external.
@@ -15,17 +17,27 @@
 // A snapshot that cannot be taken is a failed read (valid false), which the
 // addon answers with its last good value.
 //
-// Battery saver: NSProcessInfo.isLowPowerModeEnabled, macOS 12 and later.
-// Earlier releases have no Low Power Mode on the Mac, so it is reported off.
+// iOS power source: UIDevice.batteryState, with batteryMonitoringEnabled
+// turned on by the first read (it is off by default, and batteryState is
+// Unknown while it is off). No permission or entitlement is needed.
+//   - Charging and Full are external power: plugged in, whether or not the
+//     battery is gaining charge.
+//   - Unplugged is the battery.
+//   - Unknown (monitoring not yet on, or the Simulator) is the platform's
+//     unknown.
+// UIDevice is main-thread API. Godot runs its main loop on the main thread on
+// iOS, so the addon's reads are made there; a read from any other thread is
+// reported as a failed one (the addon keeps its last good value) rather than
+// touching UIKit off the main thread.
+//
+// Battery saver, both: NSProcessInfo.isLowPowerModeEnabled. macOS 12 and
+// later; earlier releases have no Low Power Mode on the Mac, so it is reported
+// off. Every iOS release Godot 4.7 supports has it.
 //
 // Thermal state (NSProcessInfo.thermalState: nominal / fair / serious /
-// critical) is deliberately not mapped onto Android's ThermalStatus. The
-// numbers are a different scale, and this addon does not guess one from the
-// other. get_thermal_status() stays unknown on the Mac.
-//
-// iOS is not built. Its read would be UIDevice.batteryState (with
-// batteryMonitoringEnabled) and the same Low Power Mode flag, but nothing here
-// has been loaded on an iPhone, so iOS stays on the null backend.
+// critical) is deliberately not mapped onto Android's ThermalStatus, on macOS
+// or iOS. The numbers are a different scale, and this addon does not guess
+// one from the other. get_thermal_status() stays unknown on Apple platforms.
 
 #include "platform_power.h"
 
@@ -73,6 +85,40 @@ RawSystemPower read_apple_power() {
 	// for a machine without a battery.
 	CFRelease(snapshot);
 	out.saver_flag = low_power_mode_enabled() ? 1 : 0;
+	return out;
+}
+#endif
+
+#if TARGET_OS_IOS
+#import <Foundation/Foundation.h>
+#import <UIKit/UIKit.h>
+
+RawSystemPower read_apple_power() {
+	if (![NSThread isMainThread]) {
+		return {};
+	}
+	RawSystemPower out;
+	out.valid = true;
+	@autoreleasepool {
+		UIDevice *device = [UIDevice currentDevice];
+		if (!device.batteryMonitoringEnabled) {
+			device.batteryMonitoringEnabled = YES;
+		}
+		switch (device.batteryState) {
+			case UIDeviceBatteryStateCharging:
+			case UIDeviceBatteryStateFull:
+				out.ac_line = 1;
+				break;
+			case UIDeviceBatteryStateUnplugged:
+				out.ac_line = 0;
+				break;
+			default:
+				// Unknown: ac_line and battery_flag stay 255, so the read is
+				// the platform's unknown, not a device without a battery.
+				break;
+		}
+		out.saver_flag = [[NSProcessInfo processInfo] isLowPowerModeEnabled] ? 1 : 0;
+	}
 	return out;
 }
 #endif

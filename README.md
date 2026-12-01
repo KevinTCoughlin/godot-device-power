@@ -17,9 +17,10 @@ saver comes from the firmware's platform profile, which the desktop's Power
 Saver sets. Game mode and thermal status stay unknown there, and there is no portable way to ask the compositor
 for a refresh rate, so the vote is not made. On Windows, a GDExtension reads
 `GetSystemPowerStatus`, including battery saver, when that library is present.
-On macOS the same extension reads IOKit's power source and Low Power Mode. If
-it is missing or declines, the result is unknown, which imposes nothing. iOS
-and the web stay unknown.
+On macOS the same extension reads IOKit's power source and Low Power Mode,
+and on iOS `UIDevice`'s battery state and Low Power Mode (not yet tested on a
+device). If it is missing or declines, the result is unknown, which imposes
+nothing. The web stays unknown.
 
 - Website: <https://kevintcoughlin.com/godot-device-power/>
 - Repository: <https://github.com/KevinTCoughlin/godot-device-power>
@@ -100,7 +101,7 @@ what changed under `platform/android`) are in
    `gh attestation verify <zip> --repo KevinTCoughlin/godot-device-power`.
 2. Extract its `addons/device_power` directory into your project's `addons/`.
    It contains the debug and release AARs in `bin/`. It does not contain the
-   Windows or macOS GDExtension: build that from source
+   Windows, macOS or iOS GDExtension: build that from source
    (see [Windows, macOS and iOS](#windows-macos-and-ios)), or those platforms
    stay on the null backend.
 3. Enable **Device Power** in *Project → Project Settings → Plugins*. The
@@ -385,19 +386,20 @@ all read the same way.
 | Linux, including Steam Deck | sysfs, polled | platform profile, polled | unknown | unknown | current rate only | not made |
 | Windows, extension loaded | `GetSystemPowerStatus`, polled | read | unknown | unknown | current rate only | not made |
 | macOS, extension loaded | IOKit, polled | Low Power Mode (macOS 12+) | unknown | unknown | current rate only | not made |
-| iOS, web, or Windows and macOS without the extension | unknown | unknown | unknown | unknown | not read | not made |
+| iOS, extension loaded (untested on a device) | `UIDevice.batteryState`, polled | Low Power Mode | unknown | unknown | current rate only | not made |
+| web, or Windows, macOS and iOS without the extension | unknown | unknown | unknown | unknown | not read | not made |
 
 On Android, an older API level is unknown for that one value, and so is a
 read that fails before any has succeeded. The rest still work. A read that
 fails after a good one keeps that value, on every backend that reads (both
-Android backends, Linux and the Windows and macOS extension): a binder call, sysfs
+Android backends, Linux and the native extension): a binder call, sysfs
 file or `GetSystemPowerStatus` that errors for a moment must not lift a
 battery or heat cap mid-session. There is no staleness bound; the next good
 read replaces it, including one that reports unknown. If the plugin is
 missing or speaks another API, the addon uses the `JavaClassWrapper`
 backend, then the null backend. Linux with no `power_supply` class (a
 desktop, or a sandbox that hides sysfs) is unknown and stays uncapped.
-Windows and macOS without the GDExtension, iOS and the web stay on the null
+Windows, macOS and iOS without the GDExtension, and the web, stay on the null
 backend and impose no cap.
 
 ## Backends
@@ -407,7 +409,7 @@ backend and impose no cap.
 | `DevicePowerAndroidPluginBackend` | Android, plugin in the export | The `DevicePowerAndroid` singleton's signals; getters are cached reads. |
 | `DevicePowerAndroidBackend` | Android, no plugin | `JavaClassWrapper`, polled every `poll_interval`; game mode on resume and focus. |
 | `DevicePowerLinuxBackend` | Linux, including Steam Deck | sysfs `power_supply` and `platform_profile`, polled; current refresh rate only. No game mode, thermal status or frame-rate vote. |
-| `DevicePowerNativeBackend` | Windows and macOS, when the GDExtension loaded and `is_supported` is true | Windows: `GetSystemPowerStatus`, including battery saver. macOS: IOKit's providing power source and Low Power Mode. iOS is not built. |
+| `DevicePowerNativeBackend` | Windows, macOS and iOS, when the GDExtension loaded and `is_supported` is true | Windows: `GetSystemPowerStatus`, including battery saver. macOS: IOKit's providing power source and Low Power Mode. iOS: `UIDevice.batteryState` and Low Power Mode. |
 | `DevicePowerNullBackend` | the web, and Windows, macOS or iOS when the extension is missing | Everything unknown; the policy imposes nothing. |
 | `DevicePowerMockBackend` | tests | Fields you set. |
 
@@ -465,8 +467,20 @@ can't be taken is a failed read and keeps the last good value. No permission
 or entitlement is needed. Apple's thermal states are not mapped onto
 Android's `ThermalStatus`.
 
-iOS is not built. Its read would be `UIDevice.batteryState` and the same Low
-Power Mode flag, but it has not been loaded on a device.
+On iOS the read is the same file's iOS part. The power source is
+`UIDevice.batteryState`; the first read turns on `batteryMonitoringEnabled`,
+without which the state is always unknown:
+- **Charging** and **Full** are external power.
+- **Unplugged** is the battery.
+- **Unknown** (as on the Simulator) is unknown.
+
+Battery saver is Low Power Mode. `UIDevice` is main-thread API. Godot runs
+its main loop on the main thread, where the addon reads, so a read from any
+other thread is reported as failed and keeps the last good value. Thermal
+state is not mapped, as on the Mac. The library is built for devices (arm64)
+and the Simulator (x86_64 + arm64) and packaged as one xcframework per build
+type. It has not yet been loaded in an exported app on a device or the
+Simulator.
 
 The Linux build of the same library loads and returns
 `is_supported() == false`, so a Linux machine that has the file installed
@@ -477,11 +491,14 @@ it needs a C++ compiler, scons, and `x86_64-w64-mingw32-g++`. On macOS it
 builds the macOS library; it needs the Xcode command line tools and scons.
 From Git Bash on Windows it builds the Windows library with MSVC
 (`NATIVE_ARCH=arm64` on an Arm machine); it needs Visual Studio's C++ tools
-and scons. It clones godot-cpp (or uses `GODOT_CPP`). The `Native macOS` and
-`Native Windows` workflows build and load the library on macOS and Windows
-(x86_64 and arm64) runners whenever the native code changes. The runners
-have no battery, so they check that a read succeeds and reports external
-power; unplugging, Low Power Mode and battery saver are untested.
+and scons. With `NATIVE_PLATFORM=ios` on macOS it builds the iOS
+xcframeworks instead; that needs full Xcode. It clones godot-cpp (or uses
+`GODOT_CPP`). The `Native macOS and iOS` and `Native Windows` workflows build
+and load the library on macOS and Windows (x86_64 and arm64) runners whenever
+the native code changes. The runners have no battery, so they check that a
+read succeeds and reports external power; unplugging, Low Power Mode and
+battery saver are untested. The iOS library is built and its slices and
+symbols checked, but it is not loaded.
 
 ### Release exports
 
