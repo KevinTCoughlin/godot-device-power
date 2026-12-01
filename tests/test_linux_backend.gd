@@ -197,6 +197,8 @@ func test_the_current_refresh_rate_is_the_only_rate() -> void:
 
 
 func test_a_fixture_tree_is_reread_including_through_symlinks() -> void:
+	if _no_posix_fixtures():
+		return
 	var base := _make_tree()
 	var root := base.path_join("ps")
 	var backend: DevicePowerLinuxBackend = Backend.new(
@@ -222,6 +224,8 @@ func test_a_fixture_tree_is_reread_including_through_symlinks() -> void:
 
 
 func test_a_device_scoped_supply_on_disk_is_not_the_computer() -> void:
+	if _no_posix_fixtures():
+		return
 	# Same layout as sysfs: the files live in real/, and ps/ holds symlinks.
 	var base := "/tmp/device-power-sysfs-scope-%d" % Time.get_ticks_usec()
 	var real := base.path_join("real")
@@ -254,6 +258,8 @@ func test_a_device_scoped_supply_on_disk_is_not_the_computer() -> void:
 
 
 func test_an_unscoped_peripheral_on_disk_is_found_by_its_bus() -> void:
+	if _no_posix_fixtures():
+		return
 	# As sysfs: each supply's device link points at its parent, and the
 	# parent's subsystem link points at the bus. No scope file anywhere.
 	var base := "/tmp/device-power-sysfs-bus-%d" % Time.get_ticks_usec()
@@ -323,6 +329,8 @@ func test_read_failed() -> void:
 
 
 func test_a_failed_read_keeps_the_last_power_source() -> void:
+	if _no_posix_fixtures():
+		return
 	var base := _make_tree()
 	var real := base.path_join("real")
 	var root := base.path_join("ps")
@@ -374,6 +382,8 @@ func test_power_saver_from_profile() -> void:
 
 
 func test_the_platform_profile_on_disk_is_the_battery_saver() -> void:
+	if _no_posix_fixtures():
+		return
 	var base := _make_tree()
 	var acpi := base.path_join("acpi")
 	var profile := acpi.path_join("platform_profile")
@@ -409,6 +419,8 @@ func test_the_platform_profile_on_disk_is_the_battery_saver() -> void:
 
 
 func test_a_zero_length_special_file_is_still_read() -> void:
+	if _no_posix_fixtures():
+		return
 	# proc files report length 0. get_file_as_string() returns "" for them.
 	var path := "/proc/self/comm"
 	if FileAccess.file_exists(path):
@@ -455,6 +467,17 @@ func _scoped_on_bus(type: String, status: String, scope: String, bus: String) ->
 
 func _adapter(type: String, online: String) -> Dictionary:
 	return _pack(type, "", online, "")
+
+
+## True, after printing a skip, where the on-disk fixtures cannot be built:
+## they need /tmp, /bin/ln, symlinks and Unix permissions. That is Windows
+## (the Native Windows CI job runs this suite); the Linux backend itself only
+## ever runs on Linux.
+func _no_posix_fixtures() -> bool:
+	if OS.get_name() != "Windows":
+		return false
+	print("  skip: the sysfs fixtures need a POSIX filesystem")
+	return true
 
 
 ## A throwaway sysfs lookalike: root/real holds the files, root/ps is what the

@@ -5,8 +5,13 @@
 #include "platform_power.h"
 
 #if defined(_WIN32)
+// godot-cpp's MSVC build already defines NOMINMAX on the command line.
+#ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #include <windows.h>
 #endif
 
