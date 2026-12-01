@@ -70,6 +70,9 @@ jobs:
           version: "4.7.2"
           use-dotnet: false
           include-templates: false
+          # Its cache keeps only the GUI editor; the console build below comes
+          # from a fresh download of the official zip.
+          cache: false
       # setup-godot links the GUI-subsystem editor as an extension-less
       # "godot". The console build next to it prints to the step log and is
       # one Git Bash can run by name.
