@@ -11,10 +11,13 @@
 # On Linux it builds the Linux and Windows libraries, and needs g++, scons,
 # and the MinGW cross compiler x86_64-w64-mingw32-g++. On macOS it builds the
 # universal (x86_64 + arm64) macOS library, and needs the Xcode command line
-# tools and scons. On Windows (Git Bash) it builds the Windows library with
-# MSVC for NATIVE_ARCH (x86_64 unless set; arm64 on an Arm machine), and needs
-# Visual Studio's C++ tools, scons, and a g++ or clang++ for the mapping test.
-# godot-cpp is cloned into native/.godot-cpp unless GODOT_CPP points at a
+# tools and scons. With NATIVE_PLATFORM=ios on macOS it builds the iOS
+# library instead, for devices (arm64) and the Simulator (x86_64 + arm64),
+# one xcframework per target; that needs full Xcode with the iOS SDKs. On
+# Windows (Git Bash) it builds the Windows library with MSVC for
+# NATIVE_ARCH (x86_64 unless set; arm64 on an Arm machine), and needs
+# Visual Studio's C++ tools, scons, and a g++ or clang++ for the mapping
+# test. godot-cpp is cloned into native/.godot-cpp unless GODOT_CPP points at a
 # checkout. Libraries are installed into addons/device_power/bin/native/,
 # which is gitignored. Single precision, api_version 4.7.
 
@@ -81,8 +84,23 @@ elif [[ "${HOST}" == "Windows" ]]; then
 else
 	jobs="$(nproc)"
 fi
+NATIVE_PLATFORM="${NATIVE_PLATFORM:-}"
+if [[ "${NATIVE_PLATFORM}" == "ios" && "${HOST}" != "Darwin" ]]; then
+	echo "NATIVE_PLATFORM=ios needs macOS and Xcode." >&2
+	exit 1
+fi
 for target in template_debug template_release; do
-	if [[ "${HOST}" == "Darwin" ]]; then
+	if [[ "${NATIVE_PLATFORM}" == "ios" ]]; then
+		scons platform=ios "target=${target}" arch=arm64 ios_simulator=no api_version=4.7 "-j${jobs}"
+		scons platform=ios "target=${target}" arch=universal ios_simulator=yes api_version=4.7 "-j${jobs}"
+		# One xcframework per target, holding the device and Simulator dylibs.
+		xcframework="bin/libdevice_power.ios.${target}.xcframework"
+		rm -rf "${xcframework}"
+		xcodebuild -create-xcframework \
+			-library "bin/libdevice_power.ios.${target}.arm64.dylib" \
+			-library "bin/libdevice_power.ios.${target}.universal.simulator.dylib" \
+			-output "${xcframework}"
+	elif [[ "${HOST}" == "Darwin" ]]; then
 		scons platform=macos "target=${target}" arch=universal api_version=4.7 "-j${jobs}"
 	elif [[ "${HOST}" == "Windows" ]]; then
 		scons platform=windows "target=${target}" "arch=${NATIVE_ARCH:-x86_64}" api_version=4.7 "-j${jobs}"
@@ -97,13 +115,22 @@ dest="${REPO_ROOT}/addons/device_power/bin/native"
 rm -rf "${dest}"
 mkdir -p "${dest}"
 shopt -s nullglob
-# Only the libraries: MSVC also leaves .lib, .exp and .pdb files next to them.
-libs=(bin/libdevice_power.*.so bin/libdevice_power.*.dll bin/libdevice_power.*.dylib)
+if [[ "${NATIVE_PLATFORM}" == "ios" ]]; then
+	libs=(bin/libdevice_power.ios.*.xcframework)
+else
+	# Only the libraries: MSVC also leaves .lib, .exp and .pdb files next to
+	# them, and the iOS dylibs ship only inside their xcframeworks.
+	libs=()
+	for lib in bin/libdevice_power.*.so bin/libdevice_power.*.dll bin/libdevice_power.*.dylib; do
+		[[ "${lib}" == *.ios.* ]] && continue
+		libs+=("${lib}")
+	done
+fi
 if [[ ${#libs[@]} -eq 0 ]]; then
 	echo "no GDExtension libraries were built" >&2
 	exit 1
 fi
-cp "${libs[@]}" "${dest}/"
+cp -R "${libs[@]}" "${dest}/"
 
 gdextension="${dest}/device_power_native.gdextension"
 {
@@ -118,6 +145,7 @@ gdextension="${dest}/device_power_native.gdextension"
 		core="${core%.so}"
 		core="${core%.dll}"
 		core="${core%.dylib}"
+		core="${core%.xcframework}"
 		platform="${core%%.*}"
 		rest="${core#*.}"
 		target="${rest%%.*}"
@@ -126,7 +154,10 @@ gdextension="${dest}/device_power_native.gdextension"
 		if [[ "${target}" == "template_release" ]]; then
 			build="release"
 		fi
-		if [[ "${arch}" == "universal" ]]; then
+		if [[ "${platform}" == "ios" ]]; then
+			# The xcframework holds every iOS slice: no arch tag to match.
+			printf '%s.%s = "%s"\n' "${platform}" "${build}" "${base}"
+		elif [[ "${arch}" == "universal" ]]; then
 			# One binary for both Mac architectures: no arch tag to match.
 			printf '%s.%s = "%s"\n' "${platform}" "${build}" "${base}"
 		else

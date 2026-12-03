@@ -20,14 +20,22 @@ sources = [
 
 env.Append(CPPPATH=["src"])
 
-# The macOS read is Objective-C++ (SCons compiles .mm with the C++ compiler,
-# and clang treats it as Objective-C++ by its extension). iOS is not built.
+# The Apple reads are Objective-C++ (SCons compiles .mm with the C++
+# compiler, and clang treats it as Objective-C++ by its extension).
 if env["platform"] == "macos":
     sources.append("src/apple_power.mm")
     env.Append(
         LINKFLAGS=[
             "-framework", "IOKit",
             "-framework", "CoreFoundation",
+            "-framework", "Foundation",
+        ]
+    )
+elif env["platform"] == "ios":
+    sources.append("src/apple_power.mm")
+    env.Append(
+        LINKFLAGS=[
+            "-framework", "UIKit",
             "-framework", "Foundation",
         ]
     )

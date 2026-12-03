@@ -10,8 +10,12 @@
 # The runner has no battery: the read must succeed and report external power
 # with Low Power Mode off. Unplugging and Low Power Mode cannot be exercised
 # here; those stay on the hardware checklist.
+#
+# The iOS library is built on the same runner image, for devices and the
+# Simulator, and its slices and symbols are checked. It is not loaded: that
+# needs an exported Godot app on a device or Simulator.
 
-name: Native macOS
+name: Native macOS and iOS
 
 on:
   push:
@@ -75,3 +79,49 @@ jobs:
         run: ./scripts/smoke_native.sh
       - name: GDScript suite with the extension installed
         run: ./scripts/run_tests.sh
+
+  ios:
+    name: Native power backend (iOS device and Simulator build)
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: SCons
+        run: pipx install scons==4.11.1
+      - name: Build the iOS extension and run the mapping test
+        env:
+          NATIVE_PLATFORM: ios
+        run: ./scripts/build_native.sh
+      - name: Device and Simulator slices export the entry point and link UIKit
+        run: |
+          set -euo pipefail
+          # Captured first: grep -q exiting early would fail a pipe.
+          check() {
+            local library="$1" archs="$2" platform="$3" info
+            test "$(lipo -archs "${library}")" = "${archs}"
+            info="$(vtool -show-build "${library}")"
+            grep -qE "platform ${platform}\$" <<<"${info}"
+            info="$(nm -gU "${library}")"
+            grep -q '_device_power_library_init$' <<<"${info}"
+            info="$(nm -u "${library}")"
+            # shellcheck disable=SC2016 # a literal $ in the symbol name
+            grep -qF '_OBJC_CLASS_$_UIDevice' <<<"${info}"
+            info="$(otool -L "${library}")"
+            grep -q UIKit.framework <<<"${info}"
+            if grep -q IOKit.framework <<<"${info}"; then
+              echo "${library} links IOKit, which is macOS only" >&2
+              exit 1
+            fi
+          }
+          for target in template_debug template_release; do
+            check "native/bin/libdevice_power.ios.${target}.arm64.dylib" arm64 IOS
+            check "native/bin/libdevice_power.ios.${target}.universal.simulator.dylib" "x86_64 arm64" IOSSIMULATOR
+            xcframework="addons/device_power/bin/native/libdevice_power.ios.${target}.xcframework"
+            plist="$(plutil -p "${xcframework}/Info.plist")"
+            echo "${plist}"
+            grep -q '"ios-arm64"' <<<"${plist}"
+            grep -q '"ios-arm64_x86_64-simulator"' <<<"${plist}"
+          done
+          cat addons/device_power/bin/native/device_power_native.gdextension

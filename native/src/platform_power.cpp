@@ -17,8 +17,8 @@
 
 #if defined(__APPLE__)
 #include <TargetConditionals.h>
-#if TARGET_OS_OSX
-#define DEVICE_POWER_MACOS 1
+#if TARGET_OS_OSX || TARGET_OS_IOS
+#define DEVICE_POWER_APPLE 1
 // apple_power.mm
 RawSystemPower read_apple_power();
 #endif
@@ -39,7 +39,7 @@ RawSystemPower read_platform_power() {
 	// it Reserved1. Both layouts are the same struct.
 	out.saver_flag = status.SystemStatusFlag;
 	return out;
-#elif defined(DEVICE_POWER_MACOS)
+#elif defined(DEVICE_POWER_APPLE)
 	return read_apple_power();
 #else
 	return {};
@@ -47,7 +47,7 @@ RawSystemPower read_platform_power() {
 }
 
 bool platform_power_is_supported() {
-#if defined(_WIN32) || defined(DEVICE_POWER_MACOS)
+#if defined(_WIN32) || defined(DEVICE_POWER_APPLE)
 	return true;
 #else
 	return false;

@@ -16,10 +16,10 @@ func test_a_missing_extension_stays_on_the_null_backend() -> void:
 	var runtime: DevicePowerNativeBackend = Backend.from_runtime()
 	if runtime != null:
 		# A supported binary is loaded (the macOS CI job): there is no missing
-		# extension to test here. Only Windows and macOS builds may be one.
+		# extension to test here. Only Windows, macOS and iOS builds may be one.
 		assert_true(
-			OS.get_name() == "Windows" or OS.get_name() == "macOS",
-			"only a Windows or macOS binary may claim support, not %s" % OS.get_name()
+			OS.get_name() in ["Windows", "macOS", "iOS"],
+			"only a Windows, macOS or iOS binary may claim support, not %s" % OS.get_name()
 		)
 		runtime.release()
 		return
