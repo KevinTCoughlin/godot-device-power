@@ -437,7 +437,10 @@ static func thermal_back_off(thermal_status: int) -> int:
 ##
 ## [br]- An explicit OS game mode is the player's choice and wins over the
 ##   power source: Performance runs at [param refresh_rate] (pass the panel's
-##   peak; capped at 240), Battery at [param battery_mode_fps].
+##   peak; capped at 240, which pacing rounds up to the panel's rate above
+##   240 Hz), Battery at [param battery_mode_fps]. With no valid peak,
+##   Performance is uncapped ([code]0[/code]), so it never caps harder than
+##   Standard in the same state.
 ## [br]- Otherwise external power is uncapped and the battery is held to
 ##   [param battery_fps]; battery saver counts as battery even on a charger.
 ## [br]- Unknown imposes nothing: a platform without a bridge keeps whatever
@@ -477,7 +480,9 @@ static func _power_cap(
 		GameMode.PERFORMANCE:
 			if is_finite(refresh_rate) and refresh_rate > 0.0:
 				return clampi(roundi(refresh_rate), 1, 240)
-			return battery_fps
+			# The peak is unknown: impose no cap of ours, like external power,
+			# so Performance never caps harder than Standard would.
+			return 0
 		GameMode.BATTERY:
 			return battery_mode_fps
 	# Only a real true counts. `==` between an int and a bool is a script

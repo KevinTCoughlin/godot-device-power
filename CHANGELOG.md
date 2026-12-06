@@ -32,6 +32,18 @@ Before 1.0 the public API may change in a minor release.
   architectures, platform, entry point and that it links UIKit and not
   IOKit. It does not load it.
 
+### Changed
+
+- Performance game mode with an unknown peak refresh rate is uncapped
+  (`fps_cap()` returns 0), as external power is in Standard mode. Before, it
+  fell back to `battery_fps` (60) even on a charger, so Performance capped
+  harder than Standard. Performance now never caps harder than Standard in
+  the same power and thermal state; a test checks every combination, on
+  unknown peaks and panels up to 360 Hz. Heat still caps it as before.
+- Documented that Performance mode's 240 fps limit rounds up on panels above
+  240 Hz: pacing uses whole divisors of the refresh rate, so 360 Hz stays at
+  360 (240 does not divide 360), while 480 Hz runs at 240.
+
 ### Fixed
 
 - The `JavaClassWrapper` fallback counts the display's current mode even

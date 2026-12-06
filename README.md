@@ -192,7 +192,7 @@ ever lowers the cap.
 
 | State | Cap |
 | --- | --- |
-| OS game mode Performance | the panel's peak refresh rate at the current resolution (at most 240) |
+| OS game mode Performance | the panel's peak refresh rate at the current resolution (at most 240, paced up; see below); 0 when the peak is unknown |
 | OS game mode Battery | `battery_mode_fps` (30) |
 | Battery saver on | `battery_fps` (60), even on a charger |
 | On battery | `battery_fps` (60) |
@@ -203,6 +203,8 @@ ever lowers the cap.
 
 Heat wins over Performance mode: a player's request for smoothness does not
 outrank a device that is throttling. Light throttling is left to the platform.
+Without heat, Performance never caps harder than Standard in the same state:
+when the peak refresh rate is unknown it imposes no cap of its own.
 
 "External power" means plugged in (the battery broadcast's `plugged` extra is
 non-zero), not that the battery is gaining charge: a weak port or a charge
@@ -216,7 +218,9 @@ it rounds depends on where the cap comes from (`paced_fps_cap()`):
   more smoothness than it asked for. On a 60/120 Hz phone the battery cap
   stays 60; on a panel fixed at 90 Hz it becomes 90 (no saving, rather than
   an uneven 60 or a halved 45); 72 on 144 Hz; Battery game mode's 30 stays
-  30 on 90 Hz.
+  30 on 90 Hz. Performance mode's 240 limit rounds up the same way on panels
+  above 240 Hz: a 360 Hz panel stays at 360, because 240 is not a whole
+  divisor of 360, while a 480 Hz panel runs at 240 (480 / 2).
 - A **thermal cap rounds down** (`paced_cap_down()`), because its point is to
   shed heat: Moderate's 60 becomes 45 on a fixed 90 Hz panel, stays 60 on
   60/120 Hz, and becomes 48 on 144 Hz; Severe's 30 stays 30 on 90 Hz.
