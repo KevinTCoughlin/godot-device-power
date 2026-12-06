@@ -39,10 +39,13 @@ Before 1.0 the public API may change in a minor release.
   fell back to `battery_fps` (60) even on a charger, so Performance capped
   harder than Standard. Performance now never caps harder than Standard in
   the same power and thermal state; a test checks every combination, on
-  unknown peaks and panels up to 360 Hz. Heat still caps it as before.
-- Documented that Performance mode's 240 fps limit rounds up on panels above
-  240 Hz: pacing uses whole divisors of the refresh rate, so 360 Hz stays at
-  360 (240 does not divide 360), while 480 Hz runs at 240.
+  unknown peaks and panels from 30 to 1000 Hz. Heat still caps it as before.
+- Performance game mode no longer limits a known peak to 240 fps: it runs at
+  the panel's peak refresh rate. On a 480 Hz panel on a charger it capped at
+  240 while Standard was uncapped. Up to 360 Hz nothing changes after
+  pacing (360 Hz already rounded up to 360); above it, 480, 500 and 540 Hz
+  panels run at their peak. A peak too large to be a real rate is treated
+  as unknown (uncapped).
 
 ### Fixed
 

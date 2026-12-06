@@ -40,7 +40,11 @@ func test_an_explicit_game_mode_wins_over_the_power_source() -> void:
 	assert_eq(Facade.fps_cap(S.BATTERY, false, M.PERFORMANCE, 120.0), 120, "performance on battery")
 	assert_eq(Facade.fps_cap(S.EXTERNAL, true, M.PERFORMANCE, 90.0), 90, "performance beats saver")
 	assert_eq(Facade.fps_cap(S.EXTERNAL, false, M.PERFORMANCE, 59.94), 60, "refresh rounds")
-	assert_eq(Facade.fps_cap(S.EXTERNAL, false, M.PERFORMANCE, 480.0), 240, "at most 240")
+	assert_eq(
+		Facade.fps_cap(S.EXTERNAL, false, M.PERFORMANCE, 480.0), 480, "no limit below the peak"
+	)
+	assert_eq(Facade.fps_cap(S.EXTERNAL, false, M.PERFORMANCE, INF), 0, "infinite refresh rate")
+	assert_eq(Facade.fps_cap(S.EXTERNAL, false, M.PERFORMANCE, 1e30), 0, "absurd refresh rate")
 	# An unknown peak is no cap of ours: Performance never caps harder than Standard.
 	assert_eq(Facade.fps_cap(S.EXTERNAL, false, M.PERFORMANCE, -1.0), 0, "no refresh rate")
 	assert_eq(Facade.fps_cap(S.EXTERNAL, false, M.PERFORMANCE, NAN), 0, "NaN refresh rate")
@@ -48,41 +52,60 @@ func test_an_explicit_game_mode_wins_over_the_power_source() -> void:
 	assert_eq(Facade.fps_cap(S.EXTERNAL, false, M.BATTERY, 120.0), 30, "battery mode on a charger")
 
 
-## The rate a cap lets the game run at: the cap, or the panel's peak when
-## uncapped, or unbounded when the panel is unknown too.
+## The rate a cap lets the game run at: the cap, at most the panel's peak
+## (with V-Sync a cap above every rate runs at the peak, as no cap does), or
+## the peak when uncapped, or unbounded when the panel is unknown too.
 static func _effective_rate(cap: int, rates: PackedFloat32Array) -> float:
-	if cap > 0:
-		return float(cap)
 	var peak := INF
 	for rate in rates:
 		peak = rate if is_inf(peak) else maxf(peak, rate)
+	if cap > 0:
+		return minf(float(cap), peak)
 	return peak
 
 
-func test_performance_never_caps_harder_than_standard() -> void:
-	# Every power source, saver reading and thermal status the facade models,
-	# on unknown peaks and on panels up to 360 Hz, with the default and the
-	# game's own numbers. Compared after pacing, where 0 runs at the peak.
+## Unknown peaks, then every whole rate from 30 to 1000 Hz (480, 500 and 540
+## among them), common fractional rates, and panels that can switch modes.
+static func _panels() -> Array:
 	var panels := [
 		[-1.0, PackedFloat32Array()],
 		[0.0, PackedFloat32Array()],
 		[NAN, PackedFloat32Array()],
-		[60.0, PackedFloat32Array([60.0])],
-		[90.0, PackedFloat32Array([90.0])],
-		[120.0, PackedFloat32Array([60.0, 120.0])],
-		[144.0, PackedFloat32Array([144.0])],
-		[240.0, PackedFloat32Array([240.0])],
-		[360.0, PackedFloat32Array([360.0])],
+		[INF, PackedFloat32Array()],
 	]
+	for hz in range(30, 1001):
+		panels.append([float(hz), PackedFloat32Array([float(hz)])])
+	for hz: float in [47.952, 59.94, 119.88, 143.856, 239.76, 479.52]:
+		panels.append([hz, PackedFloat32Array([hz])])
+	for rates: Array in [
+		[60.0, 120.0],
+		[60.0, 90.0, 120.0],
+		[60.0, 144.0],
+		[60.0, 120.0, 240.0, 480.0],
+		[120.0, 500.0],
+		[60.0, 180.0, 360.0, 540.0],
+		[48.0, 50.0],
+	]:
+		panels.append([rates.max(), PackedFloat32Array(rates)])
+	return panels
+
+
+func test_performance_never_caps_harder_than_standard() -> void:
+	# The owner's rule, at every refresh rate: every power source, saver
+	# reading and thermal status the facade models, on unknown peaks and on
+	# panels from 30 to 1000 Hz, with the default and the game's own numbers.
+	# Compared after pacing, where 0 runs at the peak.
+	var panels := _panels()
 	var thermals: Array = T.values()
+	var failures := 0
 	for numbers: Array in [[60, 30], [45, 20]]:
 		for source: int in S.values():
 			for saver: Variant in [null, false, true]:
 				for thermal: int in thermals:
+					var limit := Facade.thermal_limit(thermal, numbers[0], numbers[1])
 					for panel: Array in panels:
 						var peak: float = panel[0]
 						var rates: PackedFloat32Array = panel[1]
-						var limit := Facade.thermal_limit(thermal, numbers[0], numbers[1])
 						var rate := {}
 						for mode: int in [M.STANDARD, M.PERFORMANCE]:
 							var cap := Facade.fps_cap(
@@ -91,22 +114,50 @@ func test_performance_never_caps_harder_than_standard() -> void:
 							rate[mode] = _effective_rate(
 								Facade.paced_fps_cap(cap, limit, rates), rates
 							)
-						assert_true(
-							rate[M.PERFORMANCE] >= rate[M.STANDARD],
-							(
-								"source %d, saver %s, thermal %d, peak %s, numbers %s"
-								% [source, saver, thermal, peak, numbers]
+						# The first few failures are enough to read; thousands
+						# would bury them.
+						if rate[M.PERFORMANCE] < rate[M.STANDARD] and failures < 5:
+							failures += 1
+							assert_true(
+								false,
+								(
+									"source %d, saver %s, thermal %d, peak %s, numbers %s: %s < %s"
+									% [
+										source,
+										saver,
+										thermal,
+										peak,
+										numbers,
+										rate[M.PERFORMANCE],
+										rate[M.STANDARD],
+									]
+								)
 							)
-						)
+	assert_eq(failures, 0, "Performance never caps harder than Standard")
 
 
-func test_performance_rounds_its_240_limit_up_above_240_hz() -> void:
-	# Pacing uses whole divisors of the refresh rate, and 360 / 240 is not one,
-	# so the 240 limit becomes the panel's own 360 rather than an uneven 240.
-	var cap := Facade.fps_cap(S.EXTERNAL, false, M.PERFORMANCE, 360.0)
-	assert_eq(cap, 240, "the limit before pacing")
-	assert_eq(Facade.paced_fps_cap(cap, 0, PackedFloat32Array([360.0])), 360, "360 Hz stays 360")
-	assert_eq(Facade.paced_fps_cap(cap, 0, PackedFloat32Array([480.0])), 240, "480 Hz halves")
+func test_performance_runs_at_the_peak_on_fast_panels() -> void:
+	# No fixed limit below the peak: on a charger Standard is uncapped, so any
+	# limit would cap Performance harder. Up to 360 Hz this is what the old
+	# 240 limit gave after pacing (360 / 240 is not a whole divisor, so it
+	# rounded up to 360); above, a 480 Hz panel now runs at 480, not 240.
+	for hz: float in [120.0, 240.0, 360.0, 480.0, 500.0, 540.0, 1000.0]:
+		var cap := Facade.fps_cap(S.EXTERNAL, false, M.PERFORMANCE, hz)
+		assert_eq(
+			Facade.paced_fps_cap(cap, 0, PackedFloat32Array([hz])),
+			roundi(hz),
+			"%s Hz runs at its peak" % hz
+		)
+	# Heat still wins: Moderate holds a 480 Hz panel to 60.
+	assert_eq(
+		Facade.paced_fps_cap(
+			Facade.fps_cap(S.EXTERNAL, false, M.PERFORMANCE, 480.0),
+			Facade.thermal_limit(T.MODERATE),
+			PackedFloat32Array([480.0])
+		),
+		60,
+		"heat still caps 480 Hz"
+	)
 
 
 func test_the_games_own_numbers_are_used() -> void:
