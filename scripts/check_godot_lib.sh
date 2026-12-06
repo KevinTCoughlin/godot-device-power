@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MIT
 #
 # Compiles the Android plugin against the godot-lib AAR shipped with Godot
-# 4.8 RC 1. That AAR is on the engine's GitHub release, not Maven Central
+# 4.8 RC 2. That AAR is on the engine's GitHub release, not Maven Central
 # (newest there is 4.7.2.stable). The default build pin stays 4.7.2.stable;
 # this does not change what a release archive ships.
 #
@@ -16,10 +16,10 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-TAG="4.8-rc1"
-AAR_NAME="godot-lib.4.8.rc1.template_release.aar"
-# SHA512-SUMS.txt on the 4.8-rc1 release.
-EXPECTED_SHA512="e48b90e30567d20191c67e98226c01b7988a27e5150f3b43781850d2cd9e3a7e848ffbb37e05eb3f4228887539c6bd93ec952aa13ece353b366ee59aec9d5dbb"
+TAG="4.8-rc2"
+AAR_NAME="godot-lib.4.8.rc2.template_release.aar"
+# SHA512-SUMS.txt on the 4.8-rc2 release.
+EXPECTED_SHA512="a4be7ef9d4d39c171473c9aa98c9d66a5af5201f1b9d294a6ea8188219ff7bd203e810d49d2f22aeb49a8dd2865afefb16538f87486e9c5dfff1267af3e53cf5"
 BASE="https://github.com/godotengine/godot-builds/releases/download/${TAG}"
 
 dest="${REPO_ROOT}/build/godot-lib"
