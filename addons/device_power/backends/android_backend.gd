@@ -152,8 +152,9 @@ func get_thermal_status() -> int:
 ## none. Without an activity or its display (between a pause and a resume, or
 ## while the activity is recreated) the display cannot be read, so that is a
 ## failed read too; the display's modes have not changed. A read that
-## succeeds replaces the list, even with an empty one. Below API 30 the list
-## is always empty.
+## succeeds replaces the list. The current mode always counts, as in the
+## plugin, even when [code]getSupportedModes()[/code] leaves it out. Below
+## API 30 the list is always empty.
 func get_refresh_rates() -> PackedFloat32Array:
 	if _sdk < 30:
 		return PackedFloat32Array()
@@ -172,7 +173,12 @@ func get_refresh_rates() -> PackedFloat32Array:
 	if not _ok() or width == null or height == null:
 		return _refresh_rates
 	var rates := PackedFloat32Array()
+	# The current mode first, as the plugin does: the panel can run it even
+	# when getSupportedModes() (the modes offered to apps) leaves it out.
+	var all_modes: Array = [current]
 	for mode in modes:
+		all_modes.append(mode)
+	for mode in all_modes:
 		if mode == null:
 			continue
 		var w = mode.getPhysicalWidth()
