@@ -32,6 +32,14 @@ Before 1.0 the public API may change in a minor release.
   architectures, platform, entry point and that it links UIKit and not
   IOKit. It does not load it.
 
+### Fixed
+
+- The `JavaClassWrapper` fallback counts the display's current mode even
+  when `Display.getSupportedModes()` leaves it out, as the plugin already
+  did. Before, a list without it dropped that rate, and an empty list read
+  as no rates at all: the peak fell to 0 and an uncapped game withdrew its
+  frame-rate vote.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

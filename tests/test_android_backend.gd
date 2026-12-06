@@ -250,6 +250,8 @@ func test_a_good_refresh_rate_read_replaces_the_kept_list() -> void:
 	display.current.height = 2400
 	display.modes = [display.current, FakeAndroid.Mode.new(90.0)]
 	assert_eq(backend.get_refresh_rates(), _rates([60.0, 90.0]), "a good read replaces it")
+	# The current mode always counts, so only an unusable rate reads empty.
+	display.current.rate = 0.0
 	display.modes = [FakeAndroid.Mode.new(120.0, 720, 1600)]
 	assert_eq(backend.get_refresh_rates(), PackedFloat32Array(), "an empty reading replaces it")
 

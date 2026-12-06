@@ -70,6 +70,18 @@ func test_unusable_rates_are_dropped() -> void:
 	assert_eq(backend.get_refresh_rates(), _rates([60.0, 90.0]))
 
 
+func test_the_current_mode_counts_when_the_mode_list_leaves_it_out() -> void:
+	# getSupportedModes() is the modes apps may pick (Android 15's
+	# appsSupportedModes); the panel can still be running one outside it. The
+	# plugin always counts the current mode, and so must the fallback.
+	display.current = FakeAndroid.Mode.new(60.0)
+	display.current.alternatives = [30.0]
+	display.modes = [FakeAndroid.Mode.new(90.0)]
+	assert_eq(backend.get_refresh_rates(), _rates([60.0, 30.0, 90.0]), "current, then the list")
+	display.modes = []
+	assert_eq(backend.get_refresh_rates(), _rates([60.0, 30.0]), "an empty list is not no rates")
+
+
 func test_a_mode_without_a_size_makes_the_read_unknown() -> void:
 	var broken := FakeAndroid.Mode.new(120.0)
 	broken.width = null

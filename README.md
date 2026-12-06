@@ -181,7 +181,7 @@ on top (the tighter of the two wins). The display vote follows whatever
 | `battery_mode_fps` | 30 | Cap in Battery game mode; the most that Severe heat allows. |
 | `thermal_cooldown` | 30 s | How long the status must stay lower before the cap recovers. |
 | `vote_frame_rate` | on | Ask the display for the rate the game runs at. |
-| `poll_interval` | 2 s | Poll period for the `JavaClassWrapper` fallback and the Linux backend. |
+| `poll_interval` | 2 s | Poll period for the `JavaClassWrapper` fallback, the Linux backend and the native (Windows, macOS, iOS) backend. |
 | `safety_poll_interval` | 30 s | Safety read of the plugin backend; `0` turns it off. |
 
 ## Policy
@@ -382,7 +382,7 @@ all read the same way.
 | Platform | Power source | Battery saver | Game mode | Thermal | Refresh rates | Frame-rate vote |
 | --- | --- | --- | --- | --- | --- | --- |
 | Android, Gradle plugin | read | read | API 31+ | API 29+ | modes at the current resolution | `Surface.setFrameRate`, API 31+ |
-| Android, no plugin | read, polled | read, polled | API 31+, on focus | API 29+, polled | same, polled | same |
+| Android, no plugin | read, polled | read, polled | API 31+, on focus | API 29+, polled | same from API 30, polled | same |
 | Linux, including Steam Deck | sysfs, polled | platform profile, polled | unknown | unknown | current rate only | not made |
 | Windows, extension loaded | `GetSystemPowerStatus`, polled | read | unknown | unknown | current rate only | not made |
 | macOS, extension loaded | IOKit, polled | Low Power Mode (macOS 12+) | unknown | unknown | current rate only | not made |

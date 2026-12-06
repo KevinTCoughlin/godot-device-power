@@ -94,7 +94,8 @@ const _BACK_OFF_STATUS: Array[int] = [
 ]
 
 ## Seconds between polls of a polled backend (the [JavaClassWrapper]
-## fallback and the Linux sysfs backend) while the app is in the foreground.
+## fallback, the Linux sysfs backend and the native Windows, macOS and iOS
+## backend) while the app is in the foreground.
 ## A charger plugged in mid-game is picked up within this long. The game mode
 ## is read at start and when the app resumes or regains focus (the Game
 ## Dashboard takes focus to change it).
