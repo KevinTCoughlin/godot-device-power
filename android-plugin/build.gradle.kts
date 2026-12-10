@@ -2,17 +2,18 @@
 //
 // SPDX-License-Identifier: MIT
 
-// AGP, Kotlin and Gradle match what Godot 4.7.2's Android build template
-// uses (platform/android/java/app/config.gradle), so the AAR is compiled by
-// the same toolchain that links it into a game, and its Kotlin metadata is
-// readable by the template's Kotlin 2.1 compiler.
+// Godot 4.7.2's export dexes this AAR with AGP 8.6.1 and Kotlin 2.1.21
+// (platform/android/java/app/config.gradle, Gradle 8.11.1). Kotlin stays on
+// 2.1.21, the last 2.1 release: Kotlin 2.2 class files need R8 8.10.21, and
+// that export's R8 is 8.6.x. AGP 9 rejects any Kotlin Gradle plugin older
+// than 2.2.10, so Gradle 9.9.3 and AGP 9 are not usable while 4.7.2 is the pin.
 //
-// Godot 4.8 beta 2's template keeps that Kotlin (2.1.21), Java 17, minSdk 24,
-// compile/target SDK 36 and NDK r29, and raises AGP from 8.6.1 to 8.13.2.
-// This library stays on 8.6.1 so a build for the stable template is unchanged.
-// scripts/check_godot_lib.sh compiles the same sources against the beta's
-// godot-lib AAR without moving the pin.
+// AGP 8.13.2 is the newest 8.x release. Godot 4.8's template builds with it
+// and this same Kotlin, and it is the first 8.x line that officially compiles
+// API 36. It needs Gradle 8.13 or newer. 8.14.8 is the newest Gradle 8 patch;
+// Gradle 9 is the AGP 9 line. scripts/check_godot_lib.sh still compiles these
+// sources against the 4.8 preview AAR. The release pin stays 4.7.2.stable.
 plugins {
-    id("com.android.library") version "8.6.1" apply false
+    id("com.android.library") version "8.13.2" apply false
     id("org.jetbrains.kotlin.android") version "2.1.21" apply false
 }

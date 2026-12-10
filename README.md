@@ -68,7 +68,8 @@ at `4.7.2.stable`):
   compiles the Kotlin plugin against the 4.8 AAR.
 - The Android template keeps Kotlin 2.1.21, Java 17, minSdk 24, compile and
   target SDK 36 and NDK r29. Its Android Gradle Plugin is 8.13.2 (4.7.2 has
-  8.6.1); this library stays on 8.6.1.
+  8.6.1). This library is built with AGP 8.13.2 and Gradle 8.14.8, and stays
+  on Kotlin 2.1.21 so a 4.7.2 export can still dex the AAR.
 - An arm64 release APK of the demo was about 6 MB smaller on 4.8 (beta 2),
   all of it in `libgodot_android.so`.
 
