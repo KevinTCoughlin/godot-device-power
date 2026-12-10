@@ -34,6 +34,9 @@ Before 1.0 the public API may change in a minor release.
 
 ### Changed
 
+- The Android plugin is built with Gradle 8.14.8 and Android Gradle Plugin
+  8.13.2. Kotlin stays 2.1.21, the compiler in Godot 4.7.2's export. Gradle 9
+  and AGP 9 need a newer Kotlin than that export's R8 can dex.
 - Performance game mode with an unknown peak refresh rate is uncapped
   (`fps_cap()` returns 0), as external power is in Standard mode. Before, it
   fell back to `battery_fps` (60) even on a charger, so Performance capped

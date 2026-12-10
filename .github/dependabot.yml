@@ -20,10 +20,11 @@ updates:
       actions:
         patterns: ["*"]
 
-  # AGP, Kotlin and Gradle deliberately match Godot's Android build template
-  # (see android-plugin/build.gradle.kts), and the Godot library matches the
-  # engine version the addon is tested with. They move when Godot does, by
-  # hand, so only test dependencies are proposed here.
+  # Kotlin matches Godot 4.7.2's template so that export can dex the AAR.
+  # AGP and Gradle are the newest 8.x pair that still compiles that Kotlin
+  # (see android-plugin/build.gradle.kts). The Godot library matches the
+  # engine version the addon is tested with. All four move by hand, so only
+  # test dependencies are proposed here.
   - package-ecosystem: gradle
     directory: "/android-plugin"
     schedule:

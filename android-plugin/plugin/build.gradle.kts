@@ -43,8 +43,9 @@ android {
     lint {
         abortOnError = true
         warningsAsErrors = true
-        // Version-bump nags are Dependabot's job, and AGP/Kotlin follow
-        // Godot's template on purpose (see ../build.gradle.kts).
+        // Version-bump nags are Dependabot's job. Kotlin matches Godot
+        // 4.7.2's template on purpose; AGP is the newest 8.x that still
+        // compiles that Kotlin (see ../build.gradle.kts).
         disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable", "OldTargetApi")
     }
 }
