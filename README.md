@@ -42,7 +42,7 @@ that, in one place, with a policy you can read and replace.
 ## Requirements
 
 - Godot 4.7.x (4.7.2, the current stable, is what CI and the device tests use).
-  A non-blocking CI lane also runs Godot 4.8 RC 2. That lane does not fail
+  A non-blocking CI lane also runs Godot 4.8 RC 3. That lane does not fail
   the workflow, and 4.8 is not a production target. See
   [Godot 4.8 preview](#godot-48-preview).
 - For the Android plugin: an Android export with **Use Gradle Build** on
@@ -54,7 +54,7 @@ that, in one place, with a policy you can read and replace.
 
 4.8 is a preview. 4.7.2 stays the supported engine, and this addon is built
 and shipped against `4.7.2.stable`. CI runs a non-blocking lane on the newest
-4.8 build, now RC 2 (4 December 2026, `4.8.rc2.official.5ba7e0ac4`).
+4.8 build, now RC 3 (8 December 2026, `4.8.rc3.official.3977c58c2`).
 
 What has been checked on 4.8, against the official editor, export templates
 and the `godot-lib` AAR published with each release (Maven Central still ends

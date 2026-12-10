@@ -4,22 +4,22 @@
 # SPDX-License-Identifier: MIT
 #
 # Compiles the Android plugin against the godot-lib AAR shipped with Godot
-# 4.8 RC 2. That AAR is on the engine's GitHub release, not Maven Central
+# 4.8 RC 3. That AAR is on the engine's GitHub release, not Maven Central
 # (newest there is 4.7.2.stable). The default build pin stays 4.7.2.stable;
 # this does not change what a release archive ships.
 #
 # The download is checked against the SHA-512 pinned below, which is the
-# digest in that release's SHA512-SUMS.txt (published 2026-11-27). The sums
+# digest in that release's SHA512-SUMS.txt (published 2026-12-08). The sums
 # file is downloaded too, and the pin has to match it.
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-TAG="4.8-rc2"
-AAR_NAME="godot-lib.4.8.rc2.template_release.aar"
-# SHA512-SUMS.txt on the 4.8-rc2 release.
-EXPECTED_SHA512="a4be7ef9d4d39c171473c9aa98c9d66a5af5201f1b9d294a6ea8188219ff7bd203e810d49d2f22aeb49a8dd2865afefb16538f87486e9c5dfff1267af3e53cf5"
+TAG="4.8-rc3"
+AAR_NAME="godot-lib.4.8.rc3.template_release.aar"
+# SHA512-SUMS.txt on the 4.8-rc3 release.
+EXPECTED_SHA512="92ccfdd14a1272ecb8f939f322ba40b0e956f3df4aace8cf50489c9cca76f8573c3fa42fbcb880a5200163e3e3dcef3ed68042db8b1635aa59a7050ca8b4c3ae"
 BASE="https://github.com/godotengine/godot-builds/releases/download/${TAG}"
 
 dest="${REPO_ROOT}/build/godot-lib"
