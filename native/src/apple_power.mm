@@ -34,14 +34,29 @@
 // later; earlier releases have no Low Power Mode on the Mac, so it is reported
 // off. Every iOS release Godot 4.7 supports has it.
 //
-// Thermal state (NSProcessInfo.thermalState: nominal / fair / serious /
-// critical) is deliberately not mapped onto Android's ThermalStatus, on macOS
-// or iOS. The numbers are a different scale, and this addon does not guess
-// one from the other. get_thermal_status() stays unknown on Apple platforms.
+// Thermal state, both: NSProcessInfo.thermalState (nominal, fair, serious,
+// critical; macOS 10.10.3 and iOS 11 and later), passed through as is.
+// power_status.cpp maps it onto Android's ThermalStatus, where it can be unit
+// tested. It needs no permission, and NSProcessInfo is safe on any thread.
 
 #include "platform_power.h"
 
 #include <TargetConditionals.h>
+
+#if TARGET_OS_OSX || TARGET_OS_IOS
+#import <Foundation/Foundation.h>
+
+namespace {
+
+// NSProcessInfoThermalState's raw value, 0 nominal to 3 critical.
+int apple_thermal_state() {
+	@autoreleasepool {
+		return static_cast<int>([[NSProcessInfo processInfo] thermalState]);
+	}
+}
+
+} // namespace
+#endif
 
 #if TARGET_OS_OSX
 #import <Foundation/Foundation.h>
@@ -85,6 +100,7 @@ RawSystemPower read_apple_power() {
 	// for a machine without a battery.
 	CFRelease(snapshot);
 	out.saver_flag = low_power_mode_enabled() ? 1 : 0;
+	out.thermal_state = apple_thermal_state();
 	return out;
 }
 #endif
@@ -119,6 +135,7 @@ RawSystemPower read_apple_power() {
 		}
 		out.saver_flag = [[NSProcessInfo processInfo] isLowPowerModeEnabled] ? 1 : 0;
 	}
+	out.thermal_state = apple_thermal_state();
 	return out;
 }
 #endif

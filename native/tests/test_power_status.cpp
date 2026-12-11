@@ -27,6 +27,12 @@ RawSystemPower raw(bool valid, int ac, int battery, int saver) {
 	return in;
 }
 
+RawSystemPower apple(int thermal_state) {
+	RawSystemPower in = raw(true, 1, 255, 0);
+	in.thermal_state = thermal_state;
+	return in;
+}
+
 } // namespace
 
 int main() {
@@ -83,6 +89,29 @@ int main() {
 	{
 		const PowerReading offline = interpret_system_power(raw(true, 0, 128, 1));
 		expect(offline.source == 0 && offline.saver == 1, "AC offline wins over the no-battery bit");
+	}
+	{
+		const PowerReading windows = interpret_system_power(raw(true, 1, 8, 0));
+		expect(windows.thermal == -1, "a read with no thermal state is unknown thermal");
+		const PowerReading fresh;
+		expect(fresh.thermal == -1, "the default reading has unknown thermal");
+	}
+	{
+		// Apple's NSProcessInfoThermalState onto Android's ThermalStatus.
+		expect(interpret_system_power(apple(0)).thermal == 0, "nominal is None");
+		expect(interpret_system_power(apple(1)).thermal == 1, "fair is Light, not capped");
+		expect(interpret_system_power(apple(2)).thermal == 3, "serious is Severe");
+		expect(interpret_system_power(apple(3)).thermal == 4, "critical is Critical");
+		expect(interpret_system_power(apple(4)).thermal == -1, "an undocumented state is unknown");
+		expect(interpret_system_power(apple(-2)).thermal == -1, "a negative state is unknown");
+		const PowerReading hot = interpret_system_power(apple(2));
+		expect(hot.valid && hot.source == 1 && hot.saver == 0, "thermal leaves power alone");
+	}
+	{
+		RawSystemPower in = apple(3);
+		in.valid = false;
+		const PowerReading failed = interpret_system_power(in);
+		expect(!failed.valid && failed.thermal == -1, "a failed read has unknown thermal");
 	}
 
 	if (g_failed != 0) {

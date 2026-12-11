@@ -17,6 +17,10 @@ struct RawSystemPower {
 	int battery_flag = 255;
 	// SYSTEM_POWER_STATUS.SystemStatusFlag. Bit 0 is battery saver.
 	int saver_flag = 0;
+	// NSProcessInfo.thermalState on macOS and iOS: 0 nominal, 1 fair,
+	// 2 serious, 3 critical. -1 where the platform has no such read (Windows),
+	// and any other value is treated the same way.
+	int thermal_state = -1;
 };
 
 struct PowerReading {
@@ -30,6 +34,10 @@ struct PowerReading {
 	// -1 unknown, 0 off, 1 on. A failed read is unknown; a successful read
 	// is always off or on, because the flag is part of the same struct.
 	int saver = -1;
+	// DevicePower.ThermalStatus, Android's PowerManager numbering: -1 unknown,
+	// 0 none, 1 light, 3 severe, 4 critical. Only Apple's thermal state sets
+	// it; see interpret_system_power.
+	int thermal = -1;
 };
 
 PowerReading interpret_system_power(RawSystemPower in);

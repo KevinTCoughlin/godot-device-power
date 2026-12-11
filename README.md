@@ -19,7 +19,7 @@ for a refresh rate, so the vote is not made. On Windows, a GDExtension reads
 `GetSystemPowerStatus`, including battery saver, when that library is present.
 On macOS the same extension reads IOKit's power source and Low Power Mode,
 and on iOS `UIDevice`'s battery state and Low Power Mode (not yet tested on a
-device). If it is missing or declines, the result is unknown, which imposes
+device). On both it reads Apple's thermal state. If it is missing or declines, the result is unknown, which imposes
 nothing. The web stays unknown.
 
 - Website: <https://kevintcoughlin.com/godot-device-power/>
@@ -243,8 +243,8 @@ it rounds depends on where the cap comes from (`paced_fps_cap()`):
 only after the status has stayed below the current level for
 `thermal_cooldown` seconds; it then steps down to the highest level seen
 during that time. A status flickering at a boundary does not make the frame
-rate flicker. Linux does not report a thermal status, so this does not run
-there.
+rate flicker. Linux and Windows do not report a thermal status, so this does
+not run there.
 
 **Calibrate it.** The thresholds and the 30 s cool-down are a starting point,
 not a measurement. Play your hottest scene on your target devices and adjust
@@ -394,8 +394,8 @@ all read the same way.
 | Android, no plugin | read, polled | read, polled | API 31+, on focus | API 29+, polled | same from API 30, polled | same |
 | Linux, including Steam Deck | sysfs, polled | platform profile, polled | unknown | unknown | current rate only | not made |
 | Windows, extension loaded | `GetSystemPowerStatus`, polled | read | unknown | unknown | current rate only | not made |
-| macOS, extension loaded | IOKit, polled | Low Power Mode (macOS 12+) | unknown | unknown | current rate only | not made |
-| iOS, extension loaded (untested on a device) | `UIDevice.batteryState`, polled | Low Power Mode | unknown | unknown | current rate only | not made |
+| macOS, extension loaded | IOKit, polled | Low Power Mode (macOS 12+) | unknown | `thermalState`, polled | current rate only | not made |
+| iOS, extension loaded (untested on a device) | `UIDevice.batteryState`, polled | Low Power Mode | unknown | `thermalState`, polled | current rate only | not made |
 | web, or Windows, macOS and iOS without the extension | unknown | unknown | unknown | unknown | not read | not made |
 
 On Android, an older API level is unknown for that one value, and so is a
@@ -418,7 +418,7 @@ backend and impose no cap.
 | `DevicePowerAndroidPluginBackend` | Android, plugin in the export | The `DevicePowerAndroid` singleton's signals; getters are cached reads. |
 | `DevicePowerAndroidBackend` | Android, no plugin | `JavaClassWrapper`, polled every `poll_interval`; game mode on resume and focus. |
 | `DevicePowerLinuxBackend` | Linux, including Steam Deck | sysfs `power_supply` and `platform_profile`, polled; current refresh rate only. No game mode, thermal status or frame-rate vote. |
-| `DevicePowerNativeBackend` | Windows, macOS and iOS, when the GDExtension loaded and `is_supported` is true | Windows: `GetSystemPowerStatus`, including battery saver. macOS: IOKit's providing power source and Low Power Mode. iOS: `UIDevice.batteryState` and Low Power Mode. |
+| `DevicePowerNativeBackend` | Windows, macOS and iOS, when the GDExtension loaded and `is_supported` is true | Windows: `GetSystemPowerStatus`, including battery saver. macOS: IOKit's providing power source and Low Power Mode. iOS: `UIDevice.batteryState` and Low Power Mode. macOS and iOS: `NSProcessInfo.thermalState` as the thermal status. |
 | `DevicePowerNullBackend` | the web, and Windows, macOS or iOS when the extension is missing | Everything unknown; the policy imposes nothing. |
 | `DevicePowerMockBackend` | tests | Fields you set. |
 
@@ -456,8 +456,8 @@ line with the no-battery flag is external (a desktop). Battery saver is bit 0
 of `SystemStatusFlag`. A failed `GetSystemPowerStatus` keeps the last
 good power source and battery saver (unknown if there was none); a good read
 whose AC line is unknown, on a machine with a battery, is unknown. The
-extension's `read_power_status()` returns `valid`, `source` and `saver` from
-one read, so the addon can tell the two apart; `get_power_source()` and
+extension's `read_power_status()` returns `valid`, `source`, `saver` and
+`thermal` (always -1 on Windows) from one read, so the addon can tell the two apart; `get_power_source()` and
 `is_power_saver_enabled()` cannot, and are kept for compatibility. The
 current refresh rate comes from `DisplayServer`; other modes are not
 visible, and there is no frame-rate vote.
@@ -473,8 +473,21 @@ arm64) library. The power source is IOKit's providing power source:
 Battery saver is `NSProcessInfo.isLowPowerModeEnabled`. Earlier than
 macOS 12 the Mac has no Low Power Mode, so it reads as off. A snapshot that
 can't be taken is a failed read and keeps the last good value. No permission
-or entitlement is needed. Apple's thermal states are not mapped onto
-Android's `ThermalStatus`.
+or entitlement is needed.
+
+Thermal status, on macOS and iOS, is `NSProcessInfo.thermalState` in
+`ThermalStatus` terms. Apple has four states and Android seven, so the
+mapping follows what Apple asks apps to do at each one:
+
+| Apple | `ThermalStatus` | Cap |
+| --- | --- | --- |
+| nominal | `NONE` 0 | none |
+| fair | `LIGHT` 1 | none; Apple suggests deferring background work |
+| serious | `SEVERE` 3 | `battery_mode_fps` (30); Apple asks for less work, such as a lower frame rate |
+| critical | `CRITICAL` 4 | `battery_mode_fps` (30) |
+
+Nothing maps to `MODERATE`. The status is polled with the power source, and
+the usual cool-down applies.
 
 On iOS the read is the same file's iOS part. The power source is
 `UIDevice.batteryState`; the first read turns on `batteryMonitoringEnabled`,
@@ -486,7 +499,7 @@ without which the state is always unknown:
 Battery saver is Low Power Mode. `UIDevice` is main-thread API. Godot runs
 its main loop on the main thread, where the addon reads, so a read from any
 other thread is reported as failed and keeps the last good value. Thermal
-state is not mapped, as on the Mac. The library is built for devices (arm64)
+status is the same as on the Mac. The library is built for devices (arm64)
 and the Simulator (x86_64 + arm64) and packaged as one xcframework per build
 type. It has not yet been loaded in an exported app on a device or the
 Simulator.
@@ -505,8 +518,9 @@ xcframeworks instead; that needs full Xcode. It clones godot-cpp (or uses
 `GODOT_CPP`). The `Native macOS and iOS` and `Native Windows` workflows build
 and load the library on macOS and Windows (x86_64 and arm64) runners whenever
 the native code changes. The runners have no battery, so they check that a
-read succeeds and reports external power; unplugging, Low Power Mode and
-battery saver are untested. The iOS library is built and its slices and
+read succeeds and reports external power and, on macOS, a mapped thermal
+status; unplugging, Low Power Mode, battery saver and a hot Mac are
+untested. The iOS library is built and its slices and
 symbols checked, but it is not loaded.
 
 ### Release exports

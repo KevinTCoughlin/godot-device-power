@@ -25,12 +25,19 @@ Before 1.0 the public API may change in a minor release.
   `UIDevice.batteryState`, with battery monitoring turned on by the first
   read: Charging and Full are external, Unplugged is the battery, Unknown is
   unknown. Battery saver is Low Power Mode. A read off the main thread is a
-  failed read. Thermal state is not mapped, as on the Mac.
-  `NATIVE_PLATFORM=ios scripts/build_native.sh` builds it on a Mac, for
-  devices and the Simulator, as one xcframework per build type. The native
+  failed read. `NATIVE_PLATFORM=ios scripts/build_native.sh` builds it on a
+  Mac, for devices and the Simulator, as one xcframework per build type. The native
   workflow, now `Native macOS and iOS`, builds it and checks each slice's
   architectures, platform, entry point and that it links UIKit and not
   IOKit. It does not load it.
+- Thermal status on macOS and iOS from the `DevicePowerNative` GDExtension:
+  `NSProcessInfo.thermalState`, polled with the power source. Nominal is
+  `NONE`, fair is `LIGHT` (not capped), serious is `SEVERE` and critical is
+  `CRITICAL` (both capped to `battery_mode_fps`), so a hot Mac or iPhone
+  backs off like a hot Android device. `read_power_status()` gains a
+  `thermal` entry (-1 on Windows and Linux), and a failed read keeps the last
+  good status. The native workflow checks the macOS runner's read is a mapped
+  status; the iOS read is built, not run.
 
 ### Changed
 

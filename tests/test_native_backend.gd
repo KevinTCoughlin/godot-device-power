@@ -51,6 +51,68 @@ func test_saver_on_a_charger_caps_like_battery() -> void:
 	facade.free()
 
 
+func test_apple_thermal_status_caps_like_android() -> void:
+	# The extension reports Apple's thermal state already in ThermalStatus
+	# terms: serious is Severe, critical is Critical.
+	var fake: RefCounted = Fake.new()
+	fake.power_source = 1
+	fake.power_saver = false
+	fake.thermal_status = Facade.ThermalStatus.NONE
+	var backend := Backend.new(fake, func() -> float: return 120.0)
+	var facade := make_facade()
+	facade.set_backend(backend)
+	assert_eq(facade.get_thermal_status(), Facade.ThermalStatus.NONE, "nominal")
+	assert_eq(facade.recommended_fps_cap(120.0), 0, "a cool charger is uncapped")
+	fake.thermal_status = Facade.ThermalStatus.LIGHT
+	facade.refresh()
+	assert_eq(facade.get_thermal_status(), Facade.ThermalStatus.LIGHT, "fair")
+	assert_eq(facade.recommended_fps_cap(120.0), 0, "fair is not capped")
+	fake.thermal_status = Facade.ThermalStatus.SEVERE
+	facade.refresh()
+	assert_eq(facade.get_thermal_back_off(), Facade.ThermalBackOff.SEVERE, "serious")
+	assert_eq(facade.recommended_fps_cap(120.0), 30, "serious caps to battery_mode_fps")
+	fake.thermal_status = Facade.ThermalStatus.CRITICAL
+	facade.refresh()
+	assert_eq(facade.get_thermal_status(), Facade.ThermalStatus.CRITICAL, "critical")
+	assert_eq(facade.recommended_fps_cap(120.0), 30, "critical caps to battery_mode_fps")
+	facade.free()
+
+
+func test_a_read_without_thermal_is_unknown() -> void:
+	# Windows reports no thermal state, and a library built before the
+	# extension read it has no "thermal" entry at all.
+	var fake: RefCounted = Fake.new()
+	fake.power_source = 0
+	fake.power_saver = false
+	var backend := Backend.new(fake, func() -> float: return 60.0)
+	assert_eq(backend.get_thermal_status(), -1, "no entry")
+	fake.thermal_status = -1
+	assert_eq(backend.get_thermal_status(), -1, "a reported unknown")
+	for bad: Variant in [7, -2, 3.0, "3", true]:
+		fake.thermal_status = Facade.ThermalStatus.SEVERE
+		backend.get_thermal_status()
+		fake.thermal_status = bad
+		assert_eq(backend.get_thermal_status(), -1, "%s is not a ThermalStatus" % [bad])
+
+
+func test_a_failed_read_keeps_the_last_thermal_status() -> void:
+	var fake: RefCounted = Fake.new()
+	fake.power_source = 1
+	fake.power_saver = false
+	fake.thermal_status = Facade.ThermalStatus.SEVERE
+	var backend := Backend.new(fake, func() -> float: return 120.0)
+	var facade := make_facade()
+	facade.set_backend(backend)
+	assert_eq(facade.recommended_fps_cap(120.0), 30, "serious caps")
+	fake.read_ok = false
+	facade.refresh()
+	assert_eq(facade.get_thermal_status(), Facade.ThermalStatus.SEVERE, "a failed read keeps it")
+	assert_eq(facade.recommended_fps_cap(120.0), 30, "the heat cap holds")
+	facade.free()
+	assert_eq(backend.get_thermal_status(), -1, "unknown once the extension object is dropped")
+	backend.release()
+
+
 func test_bad_native_values_are_unknown() -> void:
 	var fake: RefCounted = Fake.new()
 	fake.power_source = 9
