@@ -12,6 +12,11 @@
 # 2026-12-10). The same digest is in the 4.8-stable release's SHA512-SUMS.txt
 # for godot-lib.4.8.stable.template_release.aar. The checksum file is
 # downloaded too, and the pin has to match it.
+#
+# GitHub-hosted runners are often answered HTTP 429 by repo1.maven.org. The
+# same coordinate is fetched from the Apache redirector and from Google's
+# Maven Central mirror when that happens. Whichever host answers, the pin
+# still has to match.
 
 set -euo pipefail
 
@@ -20,21 +25,52 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 AAR_NAME="godot-4.8.0.stable.aar"
 # godot-4.8.0.stable.aar.sha512 on Maven Central.
 EXPECTED_SHA512="bcde24ad6eb66cf08f97c8761af44d56f65a1878ebe9a891d5854dc7ae0f269238fb04ab6db53d8e65f120f901ce0ede9ac4bd56bcbbeafa9621e4e42f629cd9"
-BASE="https://repo1.maven.org/maven2/org/godotengine/godot/4.8.0.stable"
+# Canonical Maven Central, then hosts that serve the same repository.
+BASES=(
+	"https://repo1.maven.org/maven2/org/godotengine/godot/4.8.0.stable"
+	"https://repo.maven.apache.org/maven2/org/godotengine/godot/4.8.0.stable"
+	"https://maven-central.storage-download.googleapis.com/maven2/org/godotengine/godot/4.8.0.stable"
+)
 
 dest="${REPO_ROOT}/build/godot-lib"
 mkdir -p "$dest"
 
-curl -fsSL --retry 5 --retry-delay 2 -o "${dest}/${AAR_NAME}.sha512" "${BASE}/${AAR_NAME}.sha512"
+fetch() {
+	local url="$1" out="$2" attempt
+	for attempt in 1 2; do
+		if curl -fL --connect-timeout 20 --max-time 300 \
+			-A "godot-device-power/check_godot_lib" \
+			-o "$out" "$url"; then
+			return 0
+		fi
+		echo "Download failed (attempt ${attempt}): ${url}" >&2
+		sleep $((attempt * 3))
+	done
+	return 1
+}
+
+fetch_one() {
+	local name="$1" out="$2" base
+	for base in "${BASES[@]}"; do
+		echo "Fetching ${name} from ${base}"
+		if fetch "${base}/${name}" "$out"; then
+			return 0
+		fi
+	done
+	echo "Could not download ${name}." >&2
+	return 1
+}
+
+fetch_one "${AAR_NAME}.sha512" "${dest}/${AAR_NAME}.sha512"
 published="$(tr -d '[:space:]' < "${dest}/${AAR_NAME}.sha512")"
 if [[ "$published" != "$EXPECTED_SHA512" ]]; then
-	echo "Maven Central's ${AAR_NAME}.sha512 does not match the pinned digest." >&2
+	echo "The published ${AAR_NAME}.sha512 does not match the pinned digest." >&2
 	exit 1
 fi
 
 if [[ ! -f "${dest}/${AAR_NAME}" ]] || ! (cd "$dest" && printf '%s  %s\n' "$EXPECTED_SHA512" "$AAR_NAME" | sha512sum -c --status -); then
 	echo "Downloading ${AAR_NAME}"
-	curl -fL --retry 5 --retry-delay 2 -o "${dest}/${AAR_NAME}" "${BASE}/${AAR_NAME}"
+	fetch_one "$AAR_NAME" "${dest}/${AAR_NAME}"
 fi
 
 (cd "$dest" && printf '%s  %s\n' "$EXPECTED_SHA512" "$AAR_NAME" | sha512sum -c -)
