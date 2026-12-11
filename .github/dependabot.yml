@@ -20,7 +20,8 @@ updates:
       actions:
         patterns: ["*"]
 
-  # Kotlin matches Godot 4.7.2's template so that export can dex the AAR.
+  # Kotlin matches Godot 4.7.2's template so a 4.7.2 export can still dex the
+  # AAR built against 4.8.
   # AGP and Gradle are the newest 8.x pair that still compiles that Kotlin
   # (see android-plugin/build.gradle.kts). The Godot library matches the
   # engine version the addon is tested with. All four move by hand, so only
