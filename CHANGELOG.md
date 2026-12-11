@@ -53,6 +53,8 @@ Before 1.0 the public API may change in a minor release.
   against either AAR, Kotlin stays 2.1.21 so a 4.7.2 export can dex it, and
   `scripts/check_godot_lib.sh` (a non-blocking CI job) now compiles it
   against `4.7.2.stable` from Maven Central, with that AAR's SHA-512 pinned.
+  Gradle fetches `org.godotengine` from Google's Maven Central mirror, since
+  GitHub runners are often rate-limited by repo1.maven.org.
 - The Android plugin is built with Gradle 8.14.9 and Android Gradle Plugin
   8.13.2. Kotlin stays 2.1.21, the compiler in Godot 4.7.2's export. Gradle 9
   and AGP 9 need a newer Kotlin than that export's R8 can dex.
