@@ -3,31 +3,32 @@
 #
 # SPDX-License-Identifier: MIT
 #
-# Compiles the Android plugin against the godot-lib AAR shipped with Godot
-# 4.8 RC 3. That AAR is on the engine's GitHub release, not Maven Central
-# (newest there is 4.7.2.stable). The default build pin stays 4.7.2.stable;
-# this does not change what a release archive ships.
+# Compiles the Android plugin against org.godotengine:godot:4.8.0.stable from
+# Maven Central. The default build pin stays 4.7.2.stable; this does not
+# change what a release archive ships.
 #
 # The download is checked against the SHA-512 pinned below, which is the
-# digest in that release's SHA512-SUMS.txt (published 2026-12-08). The sums
-# file is downloaded too, and the pin has to match it.
+# digest Maven Central publishes as godot-4.8.0.stable.aar.sha512 (published
+# 2026-12-10). The same digest is in the 4.8-stable release's SHA512-SUMS.txt
+# for godot-lib.4.8.stable.template_release.aar. The checksum file is
+# downloaded too, and the pin has to match it.
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-TAG="4.8-rc3"
-AAR_NAME="godot-lib.4.8.rc3.template_release.aar"
-# SHA512-SUMS.txt on the 4.8-rc3 release.
-EXPECTED_SHA512="92ccfdd14a1272ecb8f939f322ba40b0e956f3df4aace8cf50489c9cca76f8573c3fa42fbcb880a5200163e3e3dcef3ed68042db8b1635aa59a7050ca8b4c3ae"
-BASE="https://github.com/godotengine/godot-builds/releases/download/${TAG}"
+AAR_NAME="godot-4.8.0.stable.aar"
+# godot-4.8.0.stable.aar.sha512 on Maven Central.
+EXPECTED_SHA512="bcde24ad6eb66cf08f97c8761af44d56f65a1878ebe9a891d5854dc7ae0f269238fb04ab6db53d8e65f120f901ce0ede9ac4bd56bcbbeafa9621e4e42f629cd9"
+BASE="https://repo1.maven.org/maven2/org/godotengine/godot/4.8.0.stable"
 
 dest="${REPO_ROOT}/build/godot-lib"
 mkdir -p "$dest"
 
-curl -fsSL --retry 5 --retry-delay 2 -o "${dest}/SHA512-SUMS.txt" "${BASE}/SHA512-SUMS.txt"
-if ! grep -qx "${EXPECTED_SHA512}  ${AAR_NAME}" "${dest}/SHA512-SUMS.txt"; then
-	echo "SHA512-SUMS.txt for ${TAG} does not list the pinned digest of ${AAR_NAME}." >&2
+curl -fsSL --retry 5 --retry-delay 2 -o "${dest}/${AAR_NAME}.sha512" "${BASE}/${AAR_NAME}.sha512"
+published="$(tr -d '[:space:]' < "${dest}/${AAR_NAME}.sha512")"
+if [[ "$published" != "$EXPECTED_SHA512" ]]; then
+	echo "Maven Central's ${AAR_NAME}.sha512 does not match the pinned digest." >&2
 	exit 1
 fi
 

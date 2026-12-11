@@ -9,8 +9,8 @@ plugins {
 
 // Keep in step with addons/device_power/plugin.cfg and export_plugin.gd.
 val pluginName = "device_power"
-// Maven Central's newest org.godotengine:godot. 4.8 previews are not published
-// there. -PgodotLibAar points compileOnly at a release AAR instead
+// Release pin. org.godotengine:godot:4.8.0.stable is on Maven Central too.
+// -PgodotLibAar points compileOnly at that AAR instead
 // (scripts/check_godot_lib.sh); it does not change what a release builds.
 val godotVersion = "4.7.2.stable"
 

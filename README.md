@@ -41,35 +41,39 @@ that, in one place, with a policy you can read and replace.
 
 ## Requirements
 
-- Godot 4.7.x (4.7.2, the current stable, is what CI and the device tests use).
-  A non-blocking CI lane also runs Godot 4.8 RC 3. That lane does not fail
-  the workflow, and 4.8 is not a production target. See
-  [Godot 4.8 preview](#godot-48-preview).
+- Godot 4.7.x and 4.8. CI runs 4.7.2 and 4.8 (both required for the GDScript
+  suite and the editor-load check). Device tests used 4.7.2. The addon is
+  built and shipped against `4.7.2.stable`. See [Godot 4.8](#godot-48).
 - For the Android plugin: an Android export with **Use Gradle Build** on
   (Godot's Android build template installed), minSdk 24, as Godot's own.
   Without a Gradle build the addon still works on Android through the
   `JavaClassWrapper` fallback.
 
-### Godot 4.8 preview
+### Godot 4.8
 
-4.8 is a preview. 4.7.2 stays the supported engine, and this addon is built
-and shipped against `4.7.2.stable`. CI runs a non-blocking lane on the newest
-4.8 build, now RC 3 (8 December 2026, `4.8.rc3.official.3977c58c2`).
+Godot 4.8 stable was released on 10 December 2026 (`4.8-stable`). This addon
+is still built and shipped against `4.7.2.stable`. CI runs 4.7.2 and 4.8:
+the GDScript suite and the editor-load check are required on both, and the
+macOS and Windows native workflows load the extension on both.
+`scripts/check_godot_lib.sh` compiles the Kotlin plugin against
+`org.godotengine:godot:4.8.0.stable` from Maven Central. That job does not
+fail the workflow.
 
-What has been checked on 4.8, against the official editor, export templates
-and the `godot-lib` AAR published with each release (Maven Central still ends
-at `4.7.2.stable`):
+What has been checked on 4.8, against the official editor and the
+`4.8.0.stable` AAR (the same bytes as
+`godot-lib.4.8.stable.template_release.aar`):
 
-- The headless GDScript suite and the editor-load smoke test pass, and
-  opening the project does not rewrite `project.godot`.
-- The plugin API this addon uses is unchanged: `GodotPlugin`, `SignalInfo`,
-  `UsedByGodot`, `AndroidRuntime`, `JavaClassWrapper` and
+- On the release candidates, the headless GDScript suite and the editor-load
+  smoke test passed, and opening the project did not rewrite `project.godot`.
+  The same checks run on 4.8 stable and fail the workflow if they do not pass.
+- The plugin API this addon uses was unchanged through RC 3: `GodotPlugin`,
+  `SignalInfo`, `UsedByGodot`, `AndroidRuntime`, `JavaClassWrapper` and
   `EditorExportPlugin._get_android_libraries`. `scripts/check_godot_lib.sh`
-  compiles the Kotlin plugin against the 4.8 AAR.
-- The Android template keeps Kotlin 2.1.21, Java 17, minSdk 24, compile and
-  target SDK 36 and NDK r29. Its Android Gradle Plugin is 8.13.2 (4.7.2 has
-  8.6.1). This library is built with AGP 8.13.2 and Gradle 8.14.8, and stays
-  on Kotlin 2.1.21 so a 4.7.2 export can still dex the AAR.
+  compiles the Kotlin plugin against the 4.8.0.stable AAR.
+- The 4.8 Android template keeps Kotlin 2.1.21, Java 17, minSdk 24, compile
+  and target SDK 36 and NDK r29. Its Android Gradle Plugin is 8.13.2 (4.7.2
+  has 8.6.1). This library is built with AGP 8.13.2 and Gradle 8.14.9, and
+  stays on Kotlin 2.1.21 so a 4.7.2 export can still dex the AAR.
 - An arm64 release APK of the demo was about 6 MB smaller on 4.8 (beta 2),
   all of it in `libgodot_android.so`.
 
