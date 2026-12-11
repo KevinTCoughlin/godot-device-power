@@ -31,7 +31,7 @@ cd godot-device-power
 ./scripts/build_android.sh        # the Android plugin: needs JDK 21 and the Android SDK
 ```
 
-Open the repository root as a Godot 4.7 project: it is both the demo project
+Open the repository root as a Godot 4.7 or 4.8 project: it is both the demo project
 and the test bed. The Kotlin plugin is a separate Gradle project in
 `android-plugin/` (not `android/`, which Godot reserves for its Android build
 template). Point Gradle at the SDK with `ANDROID_HOME` or an
@@ -55,11 +55,11 @@ which is:
 ```
 
 `scripts/check.sh` runs every Python tool through `uvx` at a version pinned in
-the script, so local results match CI exactly. The Godot 4.8 preview named in
-`.github/workflows/ci.yml` is a separate, non-blocking CI lane.
-`scripts/check_godot_lib.sh` compiles the Android plugin against that
-release's `godot-lib` AAR; it is not part of `scripts/check.sh check`, and
-the release pin stays `4.7.2.stable`.
+the script, so local results match CI exactly. CI runs that suite on Godot
+4.7.2 and 4.8 (`.github/workflows/ci.yml`). `scripts/check_godot_lib.sh`
+compiles the Android plugin against `org.godotengine:godot:4.8.0.stable` from
+Maven Central. It is not part of `scripts/check.sh check`, a failure there
+does not fail the workflow, and the release pin stays `4.7.2.stable`.
 
 - **gdlint** reads `gdlintrc`; its deviations from the gdtoolkit defaults are
   explained there.

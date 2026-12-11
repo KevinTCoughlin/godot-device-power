@@ -10,9 +10,10 @@
 //
 // AGP 8.13.2 is the newest 8.x release. Godot 4.8's template builds with it
 // and this same Kotlin, and it is the first 8.x line that officially compiles
-// API 36. It needs Gradle 8.13 or newer. 8.14.8 is the newest Gradle 8 patch;
+// API 36. It needs Gradle 8.13 or newer. This build uses Gradle 8.14.9;
 // Gradle 9 is the AGP 9 line. scripts/check_godot_lib.sh still compiles these
-// sources against the 4.8 preview AAR. The release pin stays 4.7.2.stable.
+// sources against org.godotengine:godot:4.8.0.stable. The release pin stays
+// 4.7.2.stable.
 plugins {
     id("com.android.library") version "8.13.2" apply false
     id("org.jetbrains.kotlin.android") version "2.1.21" apply false

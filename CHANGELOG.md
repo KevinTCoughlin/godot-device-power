@@ -13,10 +13,10 @@ Before 1.0 the public API may change in a minor release.
 - A `Native Windows` workflow builds the `DevicePowerNative` extension with
   MSVC on Windows runners (x86_64 and arm64), checks each DLL's machine type,
   entry point and that it needs no MSVC runtime, loads it in Godot 4.7.2 and
-  reads the power status, then runs the suite. Until now the Windows read was
-  only cross-compiled. Like `Native macOS`, it runs only when the native code
-  changes and is not a required check. The runners have no battery, so
-  unplugging and battery saver are not exercised.
+  4.8, and reads the power status, then runs the suite. Until now the Windows
+  read was only cross-compiled. Like `Native macOS`, it runs only when the
+  native code changes and is not a required check. The runners have no
+  battery, so unplugging and battery saver are not exercised.
 - `scripts/build_native.sh` builds the Windows library with MSVC when run
   from Git Bash on Windows (`NATIVE_ARCH` picks x86_64 or arm64), and the
   mapping test falls back to `clang++` when there is no `g++`.
@@ -34,7 +34,17 @@ Before 1.0 the public API may change in a minor release.
 
 ### Changed
 
-- The Android plugin is built with Gradle 8.14.8 and Android Gradle Plugin
+- CI runs Godot 4.8 stable (10 December 2026, `4.8-stable`) as a required
+  engine beside 4.7.2. The GDScript suite and the editor-load check run on
+  both and fail the workflow if either fails. The macOS and Windows native
+  workflows load the extension in 4.8 as well as 4.7.2. The macOS workflow
+  uses setup-godot v2.5.0 so it can download the per-architecture 4.8 editor
+  (4.7.2 stays the universal build). The Android plugin is also compiled
+  against `org.godotengine:godot:4.8.0.stable` from Maven Central, with the
+  AAR's SHA-512 pinned; that job does not fail the workflow. Releases are
+  still built and shipped against `4.7.2.stable`. Device checks for 4.8 have
+  not been run.
+- The Android plugin is built with Gradle 8.14.9 and Android Gradle Plugin
   8.13.2. Kotlin stays 2.1.21, the compiler in Godot 4.7.2's export. Gradle 9
   and AGP 9 need a newer Kotlin than that export's R8 can dex.
 - Performance game mode with an unknown peak refresh rate is uncapped

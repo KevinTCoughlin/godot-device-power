@@ -10,6 +10,9 @@
 # The runner is a VM with no battery: the read must succeed and report
 # external power with battery saver off. Unplugging and battery saver cannot
 # be exercised here; those stay on the hardware checklist.
+#
+# Each architecture loads in Godot 4.7.2 and 4.8. The 4.8 editor zip is
+# Godot_v4.8-stable (patch 0); setup-godot is given 4.8.0.
 
 name: Native Windows
 
@@ -46,13 +49,20 @@ defaults:
 
 jobs:
   windows:
-    name: Native power backend (Windows ${{ matrix.arch }} MSVC build, Godot load)
-    runs-on: ${{ matrix.runner }}
+    name: Native power backend (Windows ${{ matrix.platform.arch }} MSVC build, Godot ${{ matrix.godot.version }})
+    runs-on: ${{ matrix.platform.runner }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        include:
+        godot:
+          - version: "4.7.2"
+            setup: "4.7.2"
+          # setup-godot's semver parser needs the patch component. Godot
+          # publishes 4.8 stable as 4.8-stable (patch 0).
+          - version: "4.8"
+            setup: "4.8.0"
+        platform:
           - runner: windows-2025
             arch: x86_64
             machine: "8664 machine (x64)"
@@ -60,14 +70,14 @@ jobs:
             arch: arm64
             machine: "AA64 machine (ARM64)"
     env:
-      NATIVE_ARCH: ${{ matrix.arch }}
+      NATIVE_ARCH: ${{ matrix.platform.arch }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: chickensoft-games/setup-godot@ac93246ea68518a384c1c280a496e5989341f2f6 # v2.4.3
         with:
-          version: "4.7.2"
+          version: ${{ matrix.godot.setup }}
           use-dotnet: false
           include-templates: false
           # Its cache keeps only the GUI editor; the console build below comes
@@ -77,9 +87,11 @@ jobs:
       # "godot". The console build next to it prints to the step log and is
       # one Git Bash can run by name.
       - name: Use the console Godot binary
+        env:
+          GODOT_VERSION: ${{ matrix.godot.version }}
         run: |
           set -euo pipefail
-          console="$(find "${HOME}/godot" -name 'Godot_v4.7.2-stable_*_console.exe' | head -n 1)"
+          console="$(find "${HOME}/godot" -name "Godot_v${GODOT_VERSION}-stable_*_console.exe" | head -n 1)"
           test -n "${console}"
           echo "GODOT=${console}" >>"${GITHUB_ENV}"
           "${console}" --headless --version
@@ -87,9 +99,9 @@ jobs:
         run: pipx install scons==4.11.1
       - name: Build the extension and run the mapping test
         run: ./scripts/build_native.sh
-      - name: The library is ${{ matrix.arch }}, exports the entry point and links only system DLLs
+      - name: The library is ${{ matrix.platform.arch }}, exports the entry point and links only system DLLs
         env:
-          MACHINE: ${{ matrix.machine }}
+          MACHINE: ${{ matrix.platform.machine }}
         run: |
           set -euo pipefail
           vswhere="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
