@@ -38,6 +38,7 @@ Dictionary DevicePowerNative::read_power_status() const {
 	out["valid"] = reading.valid;
 	out["source"] = reading.source;
 	out["saver"] = saver_variant(reading.saver);
+	out["thermal"] = reading.thermal;
 	return out;
 }
 

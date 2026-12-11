@@ -11,6 +11,9 @@ extends RefCounted
 var supported: bool = true
 var power_source: int = -1
 var power_saver: Variant = null
+## The [code]thermal[/code] entry; [code]null[/code] leaves it out, as a
+## Windows build or an older library would.
+var thermal_status: Variant = null
 var read_ok: bool = true
 ## Replaces the whole [method read_power_status] answer when set.
 var status_override: Variant = null
@@ -24,8 +27,11 @@ func read_power_status() -> Variant:
 	if status_override != null:
 		return status_override
 	if not read_ok:
-		return {"valid": false, "source": -1, "saver": null}
-	return {"valid": true, "source": power_source, "saver": power_saver}
+		return {"valid": false, "source": -1, "saver": null, "thermal": -1}
+	var status := {"valid": true, "source": power_source, "saver": power_saver}
+	if thermal_status != null:
+		status["thermal"] = thermal_status
+	return status
 
 
 func get_power_source() -> int:

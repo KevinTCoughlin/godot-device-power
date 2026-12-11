@@ -5,7 +5,8 @@ class_name DevicePowerNativeBackend
 extends DevicePowerBackend
 
 ## Power source and battery saver from the [code]DevicePowerNative[/code]
-## GDExtension, on Windows, macOS and iOS.
+## GDExtension, on Windows, macOS and iOS, and thermal status on macOS and
+## iOS.
 ##
 ## The extension is optional. If it is missing, built for another platform,
 ## or [method is_supported] is false, [method from_runtime] returns null and
@@ -16,10 +17,16 @@ extends DevicePowerBackend
 ## [code]false[/code] when the platform call failed (a failed
 ## [code]GetSystemPowerStatus[/code] on Windows, a power-source snapshot
 ## IOKit could not take on macOS, or an iOS read made off the main thread).
-## The power source and battery saver then stay what the last good read said,
-## or unknown if there has been none. A good read that reports unknown, such as an AC line of
-## 255 on a machine with a battery, is the platform's answer and replaces
-## it, and so does a value out of range.
+## The power source, battery saver and thermal status then stay what the
+## last good read said, or unknown if there has been none. A good read that
+## reports unknown, such as an AC line of 255 on a machine with a battery, is
+## the platform's answer and replaces it, and so does a value out of range.
+##
+## [b]Thermal status[/b] is Apple's [code]NSProcessInfo.thermalState[/code]
+## in [enum DevicePower.ThermalStatus] terms: nominal is None, fair is Light
+## (not capped), serious is Severe and critical is Critical. Windows reports
+## none, so it stays unknown there, and so does a library built before the
+## extension read it.
 ##
 ## Refresh rate is the current one from [DisplayServer], the same limit as
 ## Linux: other modes are invisible, and this addon cannot switch them. The
@@ -30,6 +37,7 @@ var _read_refresh_rate: Callable
 ## The last good read of each value, returned when a read fails.
 var _power_source: int = -1
 var _power_saver: Variant = null
+var _thermal_status: int = -1
 
 
 func _init(native: Object, read_refresh_rate: Callable = Callable()) -> void:
@@ -90,6 +98,15 @@ func is_power_saver_enabled() -> Variant:
 	return _power_saver
 
 
+func get_thermal_status() -> int:
+	if not is_instance_valid(_native):
+		return -1
+	var status: Variant = _read_status()
+	if status is Dictionary:
+		_thermal_status = _thermal_from(status.get("thermal"))
+	return _thermal_status
+
+
 func get_refresh_rates() -> PackedFloat32Array:
 	var rates := PackedFloat32Array()
 	var rate: Variant = _read_refresh_rate.call()
@@ -123,3 +140,11 @@ static func _source_from(source: Variant) -> int:
 
 static func _saver_from(saver: Variant) -> Variant:
 	return saver if saver is bool else null
+
+
+## A [enum DevicePower.ThermalStatus] value, or -1 when it is missing (a
+## Windows read, or an older library) or out of range.
+static func _thermal_from(thermal: Variant) -> int:
+	if thermal is int and thermal >= -1 and thermal <= 6:
+		return thermal
+	return -1

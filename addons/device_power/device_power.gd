@@ -64,9 +64,12 @@ enum GameMode {
 }
 
 ## Android [code]PowerManager.THERMAL_STATUS_*[/code], in Android's numbering.
+## On macOS and iOS, Apple's thermal state is mapped onto it (see
+## [DevicePowerNativeBackend]).
 enum ThermalStatus {
-	## No answer: before Android 10, not Android, or no read has succeeded
-	## yet. A read that fails after a good one keeps that answer.
+	## No answer: before Android 10, a platform with no thermal read (Linux,
+	## Windows, the web), or no read has succeeded yet. A read that fails
+	## after a good one keeps that answer.
 	UNKNOWN = -1,
 	NONE = 0,  ## Not under thermal pressure.
 	LIGHT = 1,  ## Light throttling, without noticeable impact on the experience.
