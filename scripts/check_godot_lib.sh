@@ -3,14 +3,14 @@
 #
 # SPDX-License-Identifier: MIT
 #
-# Compiles the Android plugin against org.godotengine:godot:4.8.0.stable from
-# Maven Central. The default build pin stays 4.7.2.stable; this does not
-# change what a release archive ships.
+# Compiles the Android plugin against org.godotengine:godot:4.7.2.stable from
+# Maven Central, the oldest engine the addon supports. The default build pin
+# is 4.8.0.stable; this does not change what a release archive ships.
 #
 # The download is checked against the SHA-512 pinned below, which is the
-# digest Maven Central publishes as godot-4.8.0.stable.aar.sha512 (published
-# 2026-12-10). The same digest is in the 4.8-stable release's SHA512-SUMS.txt
-# for godot-lib.4.8.stable.template_release.aar. The checksum file is
+# digest Maven Central publishes as godot-4.7.2.stable.aar.sha512. The same
+# digest is in the 4.7.2-stable release's SHA512-SUMS.txt for
+# godot-lib.4.7.2.stable.template_release.aar. The checksum file is
 # downloaded too, and the pin has to match it.
 #
 # GitHub-hosted runners are often answered HTTP 429 by repo1.maven.org. The
@@ -22,14 +22,14 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-AAR_NAME="godot-4.8.0.stable.aar"
-# godot-4.8.0.stable.aar.sha512 on Maven Central.
-EXPECTED_SHA512="bcde24ad6eb66cf08f97c8761af44d56f65a1878ebe9a891d5854dc7ae0f269238fb04ab6db53d8e65f120f901ce0ede9ac4bd56bcbbeafa9621e4e42f629cd9"
+AAR_NAME="godot-4.7.2.stable.aar"
+# godot-4.7.2.stable.aar.sha512 on Maven Central.
+EXPECTED_SHA512="516c28a508dd384313764c43e4e9343f7b5f48c2e55426f8693ed68e0d09b3d8629f17cc4ac8b27b806159b185dff5ec89709a6b50f16443bcebf2f691b446c8"
 # Canonical Maven Central, then hosts that serve the same repository.
 BASES=(
-	"https://repo1.maven.org/maven2/org/godotengine/godot/4.8.0.stable"
-	"https://repo.maven.apache.org/maven2/org/godotengine/godot/4.8.0.stable"
-	"https://maven-central.storage-download.googleapis.com/maven2/org/godotengine/godot/4.8.0.stable"
+	"https://repo1.maven.org/maven2/org/godotengine/godot/4.7.2.stable"
+	"https://repo.maven.apache.org/maven2/org/godotengine/godot/4.7.2.stable"
+	"https://maven-central.storage-download.googleapis.com/maven2/org/godotengine/godot/4.7.2.stable"
 )
 
 dest="${REPO_ROOT}/build/godot-lib"

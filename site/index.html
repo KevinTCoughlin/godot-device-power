@@ -9,7 +9,7 @@ SPDX-License-Identifier: MIT
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>godot-device-power — power-aware frame caps for Godot games</title>
-<meta name="description" content="Godot 4.7 addon: power source, battery saver, thermal status and Android game mode, turned into a frame cap and a display refresh request. Android Kotlin plugin, Linux sysfs, optional Windows/macOS GDExtension. MIT.">
+<meta name="description" content="Godot 4.7 and 4.8 addon: power source, battery saver, thermal status and Android game mode, turned into a frame cap and a display refresh request. Android Kotlin plugin, Linux sysfs, optional Windows/macOS GDExtension. MIT.">
 <link rel="canonical" href="https://kevintcoughlin.com/godot-device-power/">
 <meta name="author" content="Kevin Coughlin">
 <meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
@@ -26,7 +26,7 @@ SPDX-License-Identifier: MIT
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="godot-device-power: power-aware frame caps for Godot games">
-<meta name="twitter:description" content="Power source, battery saver, thermal status and Android game mode for Godot 4.7, turned into a frame cap and a refresh-rate vote.">
+<meta name="twitter:description" content="Power source, battery saver, thermal status and Android game mode for Godot 4.7 and 4.8, turned into a frame cap and a refresh-rate vote.">
 <meta name="twitter:image" content="https://kevintcoughlin.com/godot-device-power/og-image.png">
 <script type="application/ld+json">
 {
@@ -39,7 +39,7 @@ SPDX-License-Identifier: MIT
   "image": "https://kevintcoughlin.com/godot-device-power/og-image.png",
   "codeRepository": "https://github.com/KevinTCoughlin/godot-device-power",
   "programmingLanguage": ["GDScript", "Kotlin", "C++"],
-  "runtimePlatform": "Godot Engine 4.7",
+  "runtimePlatform": "Godot Engine 4.7, 4.8",
   "targetProduct": {
     "@type": "SoftwareApplication",
     "name": "godot-device-power",
@@ -292,7 +292,7 @@ SPDX-License-Identifier: MIT
 <header class="hero">
   <div class="wrap">
     <p class="brand"><img src="icon.png" alt="" width="48" height="48">godot-device-power</p>
-    <p class="eyebrow">Godot 4.7 &middot; Android plugin &middot; MIT</p>
+    <p class="eyebrow">Godot 4.7 &amp; 4.8 &middot; Android plugin &middot; MIT</p>
     <h1>How fast should your<br>game draw <span class="tint">right now</span>?</h1>
     <p class="lede">
       A Godot addon that reads where the power comes from, whether the device is
@@ -319,7 +319,7 @@ SPDX-License-Identifier: MIT
     <p class="section-sub">
       Android 15 introduced a default frame rate for games: a Pixel runs an app
       classified as a game at 60 fps however fast its panel is, unless the app
-      asks for more. Godot 4.7.2 never asks. Asking is one call &mdash; but asking
+      asks for more. Godot, as of 4.8, never asks. Asking is one call &mdash; but asking
       for 120 fps all the time costs battery a player may not want to spend.
     </p>
     <div class="split">
@@ -540,7 +540,7 @@ SPDX-License-Identifier: MIT
 <section>
   <div class="wrap">
     <h2>Install it</h2>
-    <p class="section-sub">Godot 4.7.x. For the Android plugin, an export with <strong>Use Gradle Build</strong> on; without it the addon still works through the <code>JavaClassWrapper</code> fallback.</p>
+    <p class="section-sub">Godot 4.7.x or 4.8. For the Android plugin, an export with <strong>Use Gradle Build</strong> on; without it the addon still works through the <code>JavaClassWrapper</code> fallback.</p>
 
     <div class="code-block">
       <p class="code-label">From a release (<a href="https://github.com/KevinTCoughlin/godot-device-power/releases/latest">v0.3.0</a>)</p>

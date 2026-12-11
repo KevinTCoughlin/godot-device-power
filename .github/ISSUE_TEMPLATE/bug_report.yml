@@ -44,7 +44,7 @@ body:
     attributes:
       label: Godot version
       description: 4.7.2.stable and 4.8.stable are the versions CI runs.
-      placeholder: "4.7.2.stable"
+      placeholder: "4.8.stable"
     validations:
       required: true
 

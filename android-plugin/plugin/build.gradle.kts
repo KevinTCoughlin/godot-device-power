@@ -9,10 +9,10 @@ plugins {
 
 // Keep in step with addons/device_power/plugin.cfg and export_plugin.gd.
 val pluginName = "device_power"
-// Release pin. org.godotengine:godot:4.8.0.stable is on Maven Central too.
-// -PgodotLibAar points compileOnly at that AAR instead
-// (scripts/check_godot_lib.sh); it does not change what a release builds.
-val godotVersion = "4.7.2.stable"
+// Release pin. -PgodotLibAar points compileOnly at another godot-lib AAR
+// instead: scripts/check_godot_lib.sh compiles against 4.7.2.stable, the
+// oldest supported engine. It does not change what a release builds.
+val godotVersion = "4.8.0.stable"
 
 android {
     namespace = "com.kevintcoughlin.devicepower"
@@ -44,7 +44,7 @@ android {
         abortOnError = true
         warningsAsErrors = true
         // Version-bump nags are Dependabot's job. Kotlin matches Godot
-        // 4.7.2's template on purpose; AGP is the newest 8.x that still
+        // 4.7.2's template on purpose (4.7.2 exports must still dex it); AGP is the newest 8.x that still
         // compiles that Kotlin (see ../build.gradle.kts).
         disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable", "OldTargetApi")
     }

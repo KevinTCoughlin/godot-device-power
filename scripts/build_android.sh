@@ -14,8 +14,8 @@
 # 36 (ANDROID_HOME, or sdk.dir in android-plugin/local.properties).
 #
 # GODOT_LIB_AAR, when set, compiles against that godot-lib file instead of
-# org.godotengine:godot:4.7.2.stable. The release pin does not change.
-# scripts/check_godot_lib.sh sets it for org.godotengine:godot:4.8.0.stable.
+# org.godotengine:godot:4.8.0.stable. The release pin does not change.
+# scripts/check_godot_lib.sh sets it for org.godotengine:godot:4.7.2.stable.
 
 set -euo pipefail
 

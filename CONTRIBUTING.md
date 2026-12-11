@@ -56,10 +56,11 @@ which is:
 
 `scripts/check.sh` runs every Python tool through `uvx` at a version pinned in
 the script, so local results match CI exactly. CI runs that suite on Godot
-4.7.2 and 4.8 (`.github/workflows/ci.yml`). `scripts/check_godot_lib.sh`
-compiles the Android plugin against `org.godotengine:godot:4.8.0.stable` from
-Maven Central. It is not part of `scripts/check.sh check`, a failure there
-does not fail the workflow, and the release pin stays `4.7.2.stable`.
+4.7.2 and 4.8 (`.github/workflows/ci.yml`). The release pin is
+`org.godotengine:godot:4.8.0.stable`. `scripts/check_godot_lib.sh` compiles
+the Android plugin against `org.godotengine:godot:4.7.2.stable`, the oldest
+supported engine, from Maven Central. It is not part of
+`scripts/check.sh check`, and a failure there does not fail the workflow.
 
 - **gdlint** reads `gdlintrc`; its deviations from the gdtoolkit defaults are
   explained there.

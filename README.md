@@ -32,7 +32,7 @@ nothing. The web stays unknown.
 Android 15 introduced a default frame rate for games: a Pixel runs an app
 classified as a game at 60 fps however fast its panel is, unless the app asks
 for more ([godotengine/godot#104179](https://github.com/godotengine/godot/issues/104179)).
-Godot 4.7.2 never asks. Asking is one call, `Surface.setFrameRate()`, but
+Godot, as of 4.8, never asks. Asking is one call, `Surface.setFrameRate()`, but
 asking for 120 fps all the time costs battery a player may not want to spend.
 So the question a game actually has is "how fast should I draw *right now*",
 and the answer depends on the charger, battery saver, the OS game mode, the
@@ -42,8 +42,9 @@ that, in one place, with a policy you can read and replace.
 ## Requirements
 
 - Godot 4.7.x and 4.8. CI runs 4.7.2 and 4.8 (both required for the GDScript
-  suite and the editor-load check). Device tests used 4.7.2. The addon is
-  built and shipped against `4.7.2.stable`. See [Godot 4.8](#godot-48).
+  suite and the editor-load check). Device tests used 4.7.2. The Android
+  plugin is built and shipped against `4.8.0.stable`. See
+  [Godot 4.8](#godot-48).
 - For the Android plugin: an Android export with **Use Gradle Build** on
   (Godot's Android build template installed), minSdk 24, as Godot's own.
   Without a Gradle build the addon still works on Android through the
@@ -51,12 +52,13 @@ that, in one place, with a policy you can read and replace.
 
 ### Godot 4.8
 
-Godot 4.8 stable was released on 10 December 2026 (`4.8-stable`). This addon
-is still built and shipped against `4.7.2.stable`. CI runs 4.7.2 and 4.8:
-the GDScript suite and the editor-load check are required on both, and the
-macOS and Windows native workflows load the extension on both.
+Godot 4.8 stable was released on 10 December 2026 (`4.8-stable`). The
+Android plugin is built and shipped against
+`org.godotengine:godot:4.8.0.stable`. 4.7.2 is still supported: CI runs
+4.7.2 and 4.8, the GDScript suite and the editor-load check are required on
+both, and the macOS and Windows native workflows load the extension on both.
 `scripts/check_godot_lib.sh` compiles the Kotlin plugin against
-`org.godotengine:godot:4.8.0.stable` from Maven Central. That job does not
+`org.godotengine:godot:4.7.2.stable` from Maven Central. That job does not
 fail the workflow.
 
 What has been checked on 4.8, against the official editor and the
@@ -68,8 +70,9 @@ What has been checked on 4.8, against the official editor and the
   The same checks run on 4.8 stable and fail the workflow if they do not pass.
 - The plugin API this addon uses was unchanged through RC 3: `GodotPlugin`,
   `SignalInfo`, `UsedByGodot`, `AndroidRuntime`, `JavaClassWrapper` and
-  `EditorExportPlugin._get_android_libraries`. `scripts/check_godot_lib.sh`
-  compiles the Kotlin plugin against the 4.8.0.stable AAR.
+  `EditorExportPlugin._get_android_libraries`. The plugin compiles against
+  both the 4.8.0.stable and the 4.7.2.stable AAR, and references the same
+  Godot classes and methods either way.
 - The 4.8 Android template keeps Kotlin 2.1.21, Java 17, minSdk 24, compile
   and target SDK 36 and NDK r29. Its Android Gradle Plugin is 8.13.2 (4.7.2
   has 8.6.1). This library is built with AGP 8.13.2 and Gradle 8.14.9, and
@@ -77,7 +80,7 @@ What has been checked on 4.8, against the official editor and the
 - An arm64 release APK of the demo was about 6 MB smaller on 4.8 (beta 2),
   all of it in `libgodot_android.so`.
 
-Still open, on an arm64 device, before 4.8 counts as supported:
+Still open, on an arm64 device (device tests so far used 4.7.2):
 
 - Launch the arm64 Gradle export and confirm `get_backend_name()` is
   `android_plugin`. Launch a non-Gradle export and confirm the
