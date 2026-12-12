@@ -42,8 +42,8 @@ that, in one place, with a policy you can read and replace.
 ## Requirements
 
 - Godot 4.7.x and 4.8. CI runs 4.7.2 and 4.8 (both required for the GDScript
-  suite and the editor-load check). Device tests used 4.7.2. The Android
-  plugin is built and shipped against `4.8.0.stable`. See
+  suite and the editor-load check). Device tests used 4.7.2 and 4.8. The
+  Android plugin is built and shipped against `4.8.0.stable`. See
   [Godot 4.8](#godot-48).
 - For the Android plugin: an Android export with **Use Gradle Build** on
   (Godot's Android build template installed), minSdk 24, as Godot's own.
