@@ -8,6 +8,11 @@ Before 1.0 the public API may change in a minor release.
 
 ## [Unreleased]
 
+### Documentation
+
+- README: which JDK an Android export uses on Godot 4.8 and 4.7.2 (the editor's
+  Java SDK Path setting, not `JAVA_HOME`), checked with headless exports.
+
 ## [0.4.0] - 2026-12-11
 
 ### Added

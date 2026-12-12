@@ -148,6 +148,32 @@ Then copy `addons/device_power` into your project and enable the plugin.
   `supportsBatteryGameMode`). The addon does not add this for you: it is a
   promise about your game.
 
+#### Which JDK the export uses
+
+Godot does not read `JAVA_HOME` at export time. It reads the editor setting
+**Export → Android → Java SDK Path**, and for a Gradle build it sets
+`JAVA_HOME` to that path itself. `JAVA_HOME` only gives the setting its first
+value:
+
+- The first time the editor runs with `JAVA_HOME` set, it saves that path in
+  its editor settings. From then on the saved path is used, whatever
+  `JAVA_HOME` says. To change JDK, change the setting.
+- A setting that is saved but blank is an error ("Invalid Java SDK path in
+  Editor Settings"), even with `JAVA_HOME` set.
+- With no setting and no `JAVA_HOME`, Godot 4.8 points the setting at its own
+  JDK 17 in the editor's data folder (`java-sdk-17`). The editor offers to
+  download it; a headless export does not, and fails with "Invalid Java SDK
+  setup". Godot 4.7.2 leaves the setting blank in this case.
+
+The Android template needs JDK 17. On a build machine, set `JAVA_HOME` to a
+JDK 17 before the editor's first run, or write
+`export/android/java_sdk_path` into the editor settings file.
+
+Checked on 4.8-stable (official) and 4.7.2 with headless exports in fresh
+editor profiles; the lookup is in `platform/android/export/export.cpp` and
+`export_plugin.cpp`. The same holds for the Android SDK path and
+`ANDROID_HOME`.
+
 ## Usage
 
 ```gdscript
