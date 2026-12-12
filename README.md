@@ -42,8 +42,8 @@ that, in one place, with a policy you can read and replace.
 ## Requirements
 
 - Godot 4.7.x and 4.8. CI runs 4.7.2 and 4.8 (both required for the GDScript
-  suite and the editor-load check). Device tests used 4.7.2. The Android
-  plugin is built and shipped against `4.8.0.stable`. See
+  suite and the editor-load check). Device tests used 4.7.2 and 4.8. The
+  Android plugin is built and shipped against `4.8.0.stable`. See
   [Godot 4.8](#godot-48).
 - For the Android plugin: an Android export with **Use Gradle Build** on
   (Godot's Android build template installed), minSdk 24, as Godot's own.
@@ -80,17 +80,19 @@ What has been checked on 4.8, against the official editor and the
 - An arm64 release APK of the demo was about 6 MB smaller on 4.8 (beta 2),
   all of it in `libgodot_android.so`.
 
-Still open, on an arm64 device (device tests so far used 4.7.2):
+Checked on an arm64 device with 4.8-stable, on a Galaxy A16 5G (Android 16,
+Mali-G68, one 90 Hz display mode), with debug exports of the demo:
 
-- Launch the arm64 Gradle export and confirm `get_backend_name()` is
-  `android_plugin`. Launch a non-Gradle export and confirm the
-  `JavaClassWrapper` backend (`android`).
-- Power and thermal signals: charger, battery (`adb shell dumpsys battery
-  unplug`, then `dumpsys battery reset`), battery saver, and
-  `adb shell cmd thermalservice override-status`.
-- Frame cap: the panel's peak on external power, the battery cap on battery,
-  the thermal cap when hot, and the same vote still applied after the app
-  is backgrounded and resumed.
+- The Gradle export reports `get_backend_name()` as `android_plugin`. The
+  non-Gradle export reports the `JavaClassWrapper` backend (`android`). Both
+  make the frame rate vote at startup.
+- Power and thermal signals follow on both backends: `adb shell dumpsys
+  battery unplug` and `reset`, battery saver on and off, and `adb shell cmd
+  thermalservice override-status 3`.
+- Frame cap, on both backends: none on external power, the battery cap on
+  battery (60, paced up to 90 on this panel), the thermal cap at Severe (30).
+  The thermal cap was still applied after the app was backgrounded and
+  resumed, and was held through the cooldown after the status cleared.
 
 The per-release notes (beta 2 to RC 1: template versions, APK byte counts,
 what changed under `platform/android`) are in

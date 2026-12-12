@@ -12,6 +12,8 @@ Before 1.0 the public API may change in a minor release.
 
 - README: which JDK an Android export uses on Godot 4.8 and 4.7.2 (the editor's
   Java SDK Path setting, not `JAVA_HOME`), checked with headless exports.
+- README: the Godot 4.8 device checks, run on an arm64 phone (Galaxy A16 5G)
+  with the Gradle and the non-Gradle export of the demo.
 
 ## [0.4.0] - 2026-12-11
 
