@@ -8,6 +8,12 @@ Before 1.0 the public API may change in a minor release.
 
 ## [Unreleased]
 
+### Fixed
+
+- The Linux backend reads sysfs and `platform_profile` files as ASCII. A file
+  holding bytes that are not UTF-8 made Godot print a Unicode parsing error on
+  every poll; it now reads as an unknown value without printing anything.
+
 ### Documentation
 
 - README: which JDK an Android export uses on Godot 4.8 and 4.7.2 (the editor's

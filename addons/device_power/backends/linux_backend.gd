@@ -335,7 +335,11 @@ static func _read_file(path: String) -> Variant:
 			file.close()
 			return null
 		bytes.append(next)
-	var text := bytes.get_string_from_utf8().strip_edges()
+	# Every value compared against is ASCII. get_string_from_utf8() prints an
+	# error for a byte that is not UTF-8, which a garbled file would repeat on
+	# every poll; get_string_from_ascii() reads it silently, and it matches
+	# nothing.
+	var text := bytes.get_string_from_ascii().strip_edges()
 	file.close()
 	return text
 
