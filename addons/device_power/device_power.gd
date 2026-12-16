@@ -418,12 +418,14 @@ static func thermal_limit(
 
 
 ## The rate to ask the display for under a frame cap: the cap, or the peak
-## when uncapped, or [code]0.0[/code] (withdraw the request) when neither is
-## known.
+## when uncapped or capped above the peak (the panel cannot go faster), or
+## [code]0.0[/code] (withdraw the request) when neither is known. A cap above
+## an unknown peak is voted as is.
 static func frame_rate_vote(cap: int, peak_refresh_rate: float) -> float:
-	if cap > 0:
+	var peak := maxf(peak_refresh_rate, 0.0)
+	if cap > 0 and (peak <= 0.0 or cap < peak):
 		return float(cap)
-	return maxf(peak_refresh_rate, 0.0)
+	return peak
 
 
 ## The [enum ThermalBackOff] a [enum ThermalStatus] calls for: none below

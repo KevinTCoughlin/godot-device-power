@@ -285,7 +285,8 @@ with your own numbers.
 ## Asking the display for a rate
 
 With `vote_frame_rate` on, the addon asks the platform for the rate the game
-actually runs at: `Engine.max_fps` when set, the panel's peak when it is 0. A
+actually runs at: `Engine.max_fps` when set, the panel's peak when it is 0 or
+above the peak (a game that sets a huge `max_fps` to mean uncapped). A
 game that drops to 30 fps on menus lets the panel follow instead of holding it
 at its peak. The vote follows a change of `Engine.max_fps` within a frame, and
 is resent after the app resumes. The handler that applies
@@ -362,7 +363,8 @@ parsed except the fixed `type`, `status`, `online`, `present` and `scope`
 files, and the name the parent device's `subsystem` link points at.
 
 - An adapter (`Mains`, `USB`, `USB_C`, `USB_PD`, `Wireless`, and the other
-  USB types the kernel names) with `online` of `1` is external power. So is
+  USB types the kernel names) with `online` of `1`, or `2` (a programmable
+  USB PD source), is external power. So is
   a battery whose `status` is `Charging`. A charge limit (`Not charging`
   while the adapter stays online) stays external: plugged in counts, whether
   or not the pack is gaining charge.

@@ -167,6 +167,21 @@ func test_every_adapter_type_online_is_external() -> void:
 		assert_eq(Backend.power_source_from_supplies(supplies), 1, type)
 
 
+func test_an_adapter_online_at_any_positive_level_is_external() -> void:
+	# The kernel's online ABI: 0 offline, 1 online with a fixed voltage, 2
+	# online and programmable (a USB PD PPS source under tcpm). The kernel's
+	# own power_supply_is_system_supplied() takes any non-zero value.
+	for online: String in ["1", "2", "2\n", " 2 "]:
+		for type: String in ["USB", "USB_PD", "Mains"]:
+			var supplies := {"AD": _adapter(type, online), "BAT1": _battery("Discharging")}
+			assert_eq(
+				Backend.power_source_from_supplies(supplies), 1, "%s online %s" % [type, online]
+			)
+	for online: String in ["0", "", "-1", "x", "0x2", "1.5"]:
+		var supplies := {"AD": _adapter("USB", online), "BAT1": _battery("Discharging")}
+		assert_eq(Backend.power_source_from_supplies(supplies), 0, "online %s" % online)
+
+
 func test_a_missing_root_is_unknown_without_an_error() -> void:
 	var backend: DevicePowerLinuxBackend = Backend.new(
 		"/tmp/device-power-no-such-root", Callable(), "/tmp/device-power-no-such-acpi"
