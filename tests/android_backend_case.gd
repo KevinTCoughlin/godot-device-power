@@ -49,6 +49,17 @@ func after_each() -> void:
 	display = null
 
 
+## The fallback with its render surface swapped for a fake, which
+## [method JavaClassWrapper.wrap] cannot reach off Android.
+class SurfaceBackend:
+	extends DevicePowerAndroidBackend
+
+	var surface: Object = null
+
+	func _surface() -> Object:
+		return surface
+
+
 ## A backend over the fakes at API level [param sdk]. Off Android the wrapper
 ## cannot build the battery IntentFilter, so a stand-in is preset.
 func _make_backend(sdk: int) -> DevicePowerAndroidBackend:
@@ -60,3 +71,12 @@ func _make_backend(sdk: int) -> DevicePowerAndroidBackend:
 
 func _rates(values: Array) -> PackedFloat32Array:
 	return PackedFloat32Array(values)
+
+
+## A backend at API level [param sdk] that votes on [param surface].
+func _make_voting_backend(sdk: int, surface: FakeAndroid.Surface) -> SurfaceBackend:
+	var made := SurfaceBackend.new(runtime)
+	made._sdk = sdk
+	made._filter = RefCounted.new()
+	made.surface = surface
+	return made

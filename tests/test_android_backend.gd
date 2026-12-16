@@ -19,7 +19,8 @@ func test_the_sdk_level_is_unknown_off_android() -> void:
 	assert_eq(fresh.get_game_mode(), 0, "API 31 gate")
 	assert_eq(fresh.get_thermal_status(), -1, "API 29 gate")
 	assert_eq(fresh.get_refresh_rates(), PackedFloat32Array(), "API 30 gate")
-	assert_false(fresh.vote_frame_rate(60.0), "API 31 gate")
+	assert_false(fresh.can_vote_frame_rate(), "API 30 gate")
+	assert_false(fresh.vote_frame_rate(60.0), "API 30 gate")
 
 
 func test_everything_is_unknown_without_a_context() -> void:

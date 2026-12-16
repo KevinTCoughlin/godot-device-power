@@ -181,8 +181,10 @@ class DevicePowerPlugin(godot: Godot) : GodotPlugin(godot) {
     /**
      * Asks for [rate] frames per second on Godot's render surface with
      * Surface.setFrameRate(rate, FRAME_RATE_COMPATIBILITY_DEFAULT,
-     * CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS); 0 withdraws the vote. Returns
-     * whether the request was made now: false before API 31, without a valid
+     * CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS), or on Android 11, which has no
+     * strategy argument, Surface.setFrameRate(rate,
+     * FRAME_RATE_COMPATIBILITY_DEFAULT); 0 withdraws the vote. Returns
+     * whether the request was made now: false before API 30, without a valid
      * surface, or for a rate [FrameRateVote.sanitize] refuses. The rate is
      * kept and re-applied when the surface is created or changed, and when
      * the callback is attached to a surface that already exists: addCallback
@@ -197,7 +199,7 @@ class DevicePowerPlugin(godot: Godot) : GodotPlugin(godot) {
             requestedRate = sane
             applyVoteLocked()
         }
-        if (!made && Build.VERSION.SDK_INT >= 31) {
+        if (!made && FrameRateVote.canVote(sdkInt)) {
             mainHandler.post { attachSurfaceCallback() }
         }
         return made
@@ -452,7 +454,7 @@ class DevicePowerPlugin(godot: Godot) : GodotPlugin(godot) {
 
     private fun applyVoteLocked(): Boolean {
         val rate = requestedRate ?: return false
-        if (Build.VERSION.SDK_INT < 31) {
+        if (Build.VERSION.SDK_INT < FrameRateVote.MIN_SDK) {
             return false
         }
         val surface: Surface = guarded("render surface") { godot.renderView?.view?.holder?.surface }
@@ -461,11 +463,17 @@ class DevicePowerPlugin(godot: Godot) : GodotPlugin(godot) {
             return false
         }
         return try {
-            surface.setFrameRate(
-                rate,
-                Surface.FRAME_RATE_COMPATIBILITY_DEFAULT,
-                Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS,
-            )
+            if (Build.VERSION.SDK_INT >= FrameRateVote.STRATEGY_SDK) {
+                surface.setFrameRate(
+                    rate,
+                    Surface.FRAME_RATE_COMPATIBILITY_DEFAULT,
+                    Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS,
+                )
+            } else {
+                // Android 11: no strategy argument, and only seamless
+                // switches there anyway (see FrameRateVote.STRATEGY_SDK).
+                surface.setFrameRate(rate, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+            }
             true
         } catch (e: RuntimeException) {
             // IllegalArgumentException for a rate the platform refuses;

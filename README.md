@@ -308,7 +308,14 @@ Facts the design rests on, from testing on a Pixel 10, a Lenovo Tab
 
 - **The vote** is `Surface.setFrameRate(rate, FRAME_RATE_COMPATIBILITY_DEFAULT,
   CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS)` on Godot's render surface (Android 12+).
-  It lifts Android 15+'s game default frame rate (60 on Pixels,
+  Android 11 has only `Surface.setFrameRate(rate,
+  FRAME_RATE_COMPATIBILITY_DEFAULT)`, with no strategy, and gets that call.
+  It is seamless too: Android 11's SurfaceFlinger only considers modes in the
+  current mode's config group (`allowGroupSwitching` is off outside its
+  tests), so a vote there never asks for a switch that blanks the screen.
+  Below Android 11 there is no vote, and `can_vote_frame_rate()` is false on
+  both Android backends, so the facade does not try. The vote lifts Android
+  15+'s game default frame rate (60 on Pixels,
   `ro.surface_flinger.game_default_frame_rate_override`) while the app stays
   classified as a game: 120 fps on a Pixel 10 on USB power. Seamless-only, so
   a change mid-game never blanks the screen for a mode switch. The user's peak
@@ -421,7 +428,7 @@ all read the same way.
 
 | Platform | Power source | Battery saver | Game mode | Thermal | Refresh rates | Frame-rate vote |
 | --- | --- | --- | --- | --- | --- | --- |
-| Android, Gradle plugin | read | read | API 31+ | API 29+ | modes at the current resolution | `Surface.setFrameRate`, API 31+ |
+| Android, Gradle plugin | read | read | API 31+ | API 29+ | modes at the current resolution | `Surface.setFrameRate`, API 30+ |
 | Android, no plugin | read, polled | read, polled | API 31+, on focus | API 29+, polled | same from API 30, polled | same |
 | Linux, including Steam Deck | sysfs, polled | platform profile, polled | unknown | unknown | current rate only | not made |
 | Windows, extension loaded | `GetSystemPowerStatus`, polled | read | unknown | unknown | current rate only | not made |
@@ -613,6 +620,15 @@ override-status 3` to exercise the battery and thermal paths.
   cap within about half a second; after heat cleared the cap was held for the
   30 s cool-down and then released; after the app went to the background and
   came back, its new surface carried the 120 Hz vote again.
+- The Android 11 vote (the two-argument `Surface.setFrameRate`): on an
+  Android 11 (API 30) x86_64 emulator, with Gradle and non-Gradle 4.8 exports
+  of the demo. Both backends reported the vote as made, and SurfaceFlinger
+  listed it as the render surface's explicit frame rate: 60 at start, 30
+  under `cmd thermalservice override-status 3`, 60 again after the
+  cool-down. The emulator's panel has one 60 Hz mode, so no rate switch was
+  seen; an Android 11 phone with a 90 or 120 Hz panel has not been tested.
+  The same exports on the Pixel 10 (Android 17 beta) still voted 120 with
+  `OnlySeamless`, and 60 on battery.
 
 ## Prior art
 

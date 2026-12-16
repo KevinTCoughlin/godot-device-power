@@ -27,12 +27,16 @@ extends DevicePowerBackend
 ## [b]Thermal status[/b] is [code]PowerManager.getCurrentThermalStatus()[/code]
 ## (API 29+), read on every poll.
 ##
-## [b]Frame rate vote[/b] is [code]Surface.setFrameRate()[/code] (API 31+) on
+## [b]Frame rate vote[/b] is [code]Surface.setFrameRate()[/code] (API 30+) on
 ## Godot's render surface, with [code]CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS[/code]
 ## so a change of plan mid-game (a charger, a menu) never blanks the screen
 ## for a mode switch. It is how a game asks for more than Android's game
 ## default frame rate while staying a game, and how it lets the panel drop to
-## a lower rate. The user's peak refresh rate setting still caps it.
+## a lower rate. The user's peak refresh rate setting still caps it. Android
+## 11 (API 30) has only the two-argument call, without a strategy; its
+## SurfaceFlinger keeps a vote within the current mode's group, so it is
+## seamless there too. Below API 30 there is no vote, and
+## [method can_vote_frame_rate] is false.
 ##
 ## Every Java call is checked with [method JavaClassWrapper.get_exception].
 ## A failed read is never a guess: it keeps the value from the last good read
@@ -48,6 +52,10 @@ extends DevicePowerBackend
 const _BATTERY_CHANGED := "android.intent.action.BATTERY_CHANGED"
 const _FRAME_RATE_COMPATIBILITY_DEFAULT := 0
 const _CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS := 0
+## [code]Surface.setFrameRate(float, int)[/code] arrived here (Android 11).
+const VOTE_SDK := 30
+## The three-argument call, with a change strategy, arrived here (Android 12).
+const VOTE_STRATEGY_SDK := 31
 
 var _runtime: Object
 var _sdk: int = 0
@@ -73,8 +81,9 @@ func get_backend_name() -> String:
 	return "android"
 
 
+## False below Android 11, and when the API level could not be read.
 func can_vote_frame_rate() -> bool:
-	return true
+	return _sdk >= VOTE_SDK
 
 
 ## A failed read, or a broadcast without the [code]plugged[/code] extra
@@ -208,14 +217,17 @@ func get_refresh_rates() -> PackedFloat32Array:
 
 
 func vote_frame_rate(rate: float) -> bool:
-	if _sdk < 31:
+	if _sdk < VOTE_SDK:
 		return false
 	var surface = _surface()
 	if surface == null:
 		return false
-	surface.setFrameRate(
-		rate, _FRAME_RATE_COMPATIBILITY_DEFAULT, _CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS
-	)
+	if _sdk >= VOTE_STRATEGY_SDK:
+		surface.setFrameRate(
+			rate, _FRAME_RATE_COMPATIBILITY_DEFAULT, _CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS
+		)
+	else:
+		surface.setFrameRate(rate, _FRAME_RATE_COMPATIBILITY_DEFAULT)
 	return _ok()
 
 

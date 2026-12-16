@@ -221,6 +221,22 @@ object FrameRateVote {
     /** Above any panel's rate; a larger request is a bug in the caller. */
     const val MAX_RATE = 1000f
 
+    /** `Surface.setFrameRate(float, int)` arrived here (Android 11). */
+    const val MIN_SDK = 30
+
+    /**
+     * `Surface.setFrameRate(float, int, int)`, with a change strategy,
+     * arrived here (Android 12). Below it the two-argument call is the only
+     * one, and Android 11's SurfaceFlinger keeps a vote within the current
+     * mode's config group (`allowGroupSwitching` is off outside its tests),
+     * so it never asks for a switch that blanks the screen: the same promise
+     * as `CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS`.
+     */
+    const val STRATEGY_SDK = 31
+
+    /** Whether the platform has a frame-rate vote at all. */
+    fun canVote(sdkInt: Int): Boolean = sdkInt >= MIN_SDK
+
     /**
      * The rate to pass to Surface.setFrameRate(), or null to refuse the
      * request. 0 withdraws a vote; NaN, infinities, negatives and absurd

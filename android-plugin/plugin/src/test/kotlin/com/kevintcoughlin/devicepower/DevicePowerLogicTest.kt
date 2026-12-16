@@ -303,6 +303,29 @@ class FrameRateVoteTest {
             assertNull("rate=$rate", FrameRateVote.sanitize(rate))
         }
     }
+
+    @Test
+    fun theVoteStartsAtAndroid11() {
+        assertFalse("Android 10", FrameRateVote.canVote(29))
+        assertFalse(FrameRateVote.canVote(FrameRateVote.MIN_SDK - 1))
+        assertTrue("Android 11", FrameRateVote.canVote(FrameRateVote.MIN_SDK))
+        assertTrue("Android 11", FrameRateVote.canVote(30))
+        assertTrue("Android 12", FrameRateVote.canVote(31))
+        assertTrue("Android 17", FrameRateVote.canVote(37))
+        assertFalse("an unreadable level", FrameRateVote.canVote(0))
+    }
+
+    @Test
+    fun theStrategyArgumentStartsAtAndroid12() {
+        // API levels of Surface.setFrameRate(float, int) and of the overload
+        // with a change strategy; the plugin gates each call on these.
+        assertEquals(30, FrameRateVote.MIN_SDK)
+        assertEquals(31, FrameRateVote.STRATEGY_SDK)
+        assertTrue(
+            "every level with the strategy can vote",
+            FrameRateVote.canVote(FrameRateVote.STRATEGY_SDK),
+        )
+    }
 }
 
 class PowerSnapshotTest {
