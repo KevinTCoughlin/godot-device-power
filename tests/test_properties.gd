@@ -145,6 +145,114 @@ func test_power_source_from_random_supplies_is_in_range() -> void:
 			return
 
 
+## Metamorphic properties of the supply decision, on realistic supplies: the
+## answer does not depend on listing order or on whitespace around values;
+## a peripheral or a supply that is not present never changes it; an online
+## adapter (1, or 2 for a programmable USB PD source) always makes it
+## external; an offline adapter never makes it external.
+func test_supply_decision_metamorphic() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261216
+	for step in 3000:
+		var supplies := _random_system_supplies(rng)
+		var where := "step %d: %s" % [step, supplies]
+		var source := Linux.power_source_from_supplies(supplies)
+		assert_false(Linux.read_failed(supplies), "%s: nothing unreadable" % where)
+		var keys := supplies.keys()
+		keys.reverse()
+		var reordered := {}
+		for key: String in keys:
+			reordered[key] = supplies[key]
+		assert_eq(Linux.power_source_from_supplies(reordered), source, "%s: order" % where)
+		var padded := {}
+		for key: String in supplies:
+			var supply: Dictionary = supplies[key].duplicate()
+			for field: String in supply:
+				var pad: Array[String] = [" ", "\n", "\t", "  \n"]
+				supply[field] = (
+					pad[rng.randi_range(0, 3)] + supply[field] + pad[rng.randi_range(0, 3)]
+				)
+			padded[key] = supply
+		assert_eq(Linux.power_source_from_supplies(padded), source, "%s: whitespace" % where)
+		var with_peripheral := supplies.duplicate()
+		var peripheral := _random_peripheral(rng)
+		with_peripheral[peripheral[0]] = peripheral[1]
+		assert_eq(
+			Linux.power_source_from_supplies(with_peripheral),
+			source,
+			"%s: plus peripheral %s" % [where, peripheral]
+		)
+		var unreadable_peripheral: Dictionary = peripheral[1].duplicate()
+		unreadable_peripheral["unreadable"] = true
+		with_peripheral[peripheral[0]] = unreadable_peripheral
+		assert_false(
+			Linux.read_failed(with_peripheral), "%s: an unreadable peripheral counts" % where
+		)
+		var with_absent := supplies.duplicate()
+		var absent := _random_supply(rng)
+		absent["present"] = "0"
+		absent["unreadable"] = rng.randi_range(0, 1) == 1
+		with_absent["BATX"] = absent
+		assert_eq(Linux.power_source_from_supplies(with_absent), source, "%s: plus absent" % where)
+		assert_false(Linux.read_failed(with_absent), "%s: an absent supply counts" % where)
+		var plugged := supplies.duplicate()
+		plugged["ADP9"] = {
+			"type": ["Mains", "USB", "USB_PD", "Wireless"][rng.randi_range(0, 3)],
+			"online": ["1", "2"][rng.randi_range(0, 1)],
+		}
+		assert_eq(Linux.power_source_from_supplies(plugged), 1, "%s: plus online" % where)
+		var unplugged := supplies.duplicate()
+		unplugged["ADP9"] = {"type": "Mains", "online": "0"}
+		var after := Linux.power_source_from_supplies(unplugged)
+		if source == -1:
+			assert_true(after == -1 or after == 0, "%s: plus offline gave %d" % [where, after])
+		else:
+			assert_eq(after, source, "%s: plus offline" % where)
+		if not failures.is_empty():
+			return
+
+
+## The battery saver answer ignores whitespace around the profile, the
+## spacing and order of the choices, and is true only for low-power, or quiet without
+## low-power among the choices.
+func test_platform_profile_metamorphic() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1216
+	var profiles: Array[String] = [
+		"low-power",
+		"quiet",
+		"cool",
+		"balanced",
+		"balanced-performance",
+		"performance",
+		"max-power",
+		"custom",
+		"",
+	]
+	for step in 1000:
+		var choices: Array[String] = []
+		for profile in profiles:
+			if not profile.is_empty() and rng.randi_range(0, 1) == 1:
+				choices.append(profile)
+		var current := profiles[rng.randi_range(0, profiles.size() - 1)]
+		var saver: Variant = Linux.power_saver_from_profile(current, " ".join(choices))
+		var where := "step %d: %s of %s" % [step, current, choices]
+		choices.shuffle()
+		# The reader strips the file's ends; between names, any run of spaces.
+		var shuffled := "  ".join(choices)
+		assert_eq(
+			Linux.power_saver_from_profile(" %s\n" % current, shuffled), saver, where + ": padded"
+		)
+		var expected: Variant = null
+		if current == "low-power" or (current == "quiet" and not "low-power" in choices):
+			expected = true
+		elif current in ["balanced", "balanced-performance", "performance", "max-power"]:
+			expected = false
+		assert_eq(saver, expected, where)
+		if not failures.is_empty():
+			return
+
+
 func test_pacing_never_breaks_its_promises() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42
@@ -287,6 +395,47 @@ func _run_state_machine(seed_value: int) -> void:
 			return
 
 
+## Random caps, rates and ways of noticing them: whenever the platform takes
+## every vote, the last vote is the game's cap, or the peak when uncapped or
+## capped above it, and never above a known peak.
+func test_the_vote_tracks_the_cap_and_never_passes_the_peak() -> void:
+	for seed_value in [11, 12, 13, 14, 15, 16]:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_value
+		mock = DevicePowerMockBackend.new()
+		power.free()
+		power = make_facade()
+		power.set_backend(mock)
+		for step in 300:
+			match rng.randi_range(0, 2):
+				0:
+					Engine.max_fps = [0, -1, 24, 30, 60, 90, 120, 144, 240, 1000, 5000][
+						rng.randi_range(0, 10)
+					]
+				1:
+					var rates := PackedFloat32Array()
+					for i in rng.randi_range(0, 3):
+						rates.append([60.0, 90.0, 120.0, 59.94, 144.0][rng.randi_range(0, 4)])
+					mock.refresh_rates = rates
+			match rng.randi_range(0, 3):
+				0:
+					power.refresh()
+				1:
+					power._process(rng.randf_range(0.0, 3.0))
+				2:
+					power.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+				3:
+					mock.push_change()
+			var where := "seed %d step %d" % [seed_value, step]
+			var peak: float = power.get_peak_refresh_rate()
+			var vote: float = mock.votes.back()
+			assert_eq(vote, Facade.frame_rate_vote(Engine.max_fps, peak), where)
+			if peak > 0.0:
+				assert_true(vote <= peak, "%s: vote %.1f above peak %.1f" % [where, vote, peak])
+			if not failures.is_empty():
+				return
+
+
 func _observable() -> Array:
 	return [
 		power.get_power_source(),
@@ -297,6 +446,48 @@ func _observable() -> Array:
 		power.get_refresh_rates(),
 		power.get_peak_refresh_rate(),
 	]
+
+
+## One to four supplies a machine (not a peripheral) could list, every field
+## a string as the reader leaves it.
+func _random_system_supplies(rng: RandomNumberGenerator) -> Dictionary:
+	var supplies := {}
+	var names: Array[String] = ["BAT0", "BAT1", "AC", "ACAD", "ucsi-source-psy-USBC000:001"]
+	for index in rng.randi_range(0, 4):
+		supplies[names[index]] = _random_supply(rng)
+	return supplies
+
+
+func _random_supply(rng: RandomNumberGenerator) -> Dictionary:
+	return {
+		"type":
+		["Battery", "UPS", "Mains", "USB", "USB_PD", "Wireless", "Unknown", ""][rng.randi_range(
+			0, 7
+		)],
+		"status":
+		["Charging", "Discharging", "Not charging", "Full", "Unknown", ""][rng.randi_range(0, 5)],
+		"online": ["0", "1", "2", ""][rng.randi_range(0, 3)],
+		"present": ["1", ""][rng.randi_range(0, 1)],
+		"scope": ["", "System", "Unknown"][rng.randi_range(0, 2)],
+		"subsystem": ["", "acpi", "platform", "i2c"][rng.randi_range(0, 3)],
+	}
+
+
+## [name, supply] for a peripheral: scoped Device, or unscoped on a
+## peripheral bus, or unscoped with a HID battery driver's name.
+func _random_peripheral(rng: RandomNumberGenerator) -> Array:
+	var supply := _random_supply(rng)
+	match rng.randi_range(0, 2):
+		0:
+			supply["scope"] = "Device"
+			return ["MOUSE", supply]
+		1:
+			supply["scope"] = ["", "Unknown"][rng.randi_range(0, 1)]
+			supply["subsystem"] = ["hid", "bluetooth", "usb"][rng.randi_range(0, 2)]
+			return ["PAD", supply]
+	supply["scope"] = ""
+	supply["subsystem"] = ""
+	return ["hidpp_battery_%d" % rng.randi_range(0, 9), supply]
 
 
 func _random_cap(rng: RandomNumberGenerator) -> int:

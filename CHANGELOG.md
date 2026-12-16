@@ -28,6 +28,16 @@ Before 1.0 the public API may change in a minor release.
 
 ### Fixed
 
+- The Linux backend took only an `online` of `1` as a plugged-in adapter. The
+  kernel also reports `2` (online, programmable voltage: a USB PD PPS source
+  under tcpm), and its own `power_supply_is_system_supplied()` takes any
+  value above 0, so a laptop charging that way read as on battery and was
+  capped. Any positive `online` is now external power.
+- A game cap above the panel's peak (some games set a huge
+  `Engine.max_fps` to mean uncapped) is now voted as the peak. The Android
+  plugin refuses a vote above 1000 and keeps the one it last made, so after a
+  menu's 30, a `max_fps` above 1000 left the panel held at 30.
+
 - The Linux backend reads sysfs and `platform_profile` files as ASCII. A file
   holding bytes that are not UTF-8 made Godot print a Unicode parsing error on
   every poll; it now reads as an unknown value without printing anything.

@@ -13,7 +13,8 @@ extends DevicePowerBackend
 ## process. Supplies are usually symlinks; directory listing follows that.
 ##
 ## [b]Plugged in wins.[/b] An adapter whose [code]online[/code] file is
-## [code]1[/code] (mains, USB-C, wireless) is external power, even when the
+## [code]1[/code] or [code]2[/code] (mains, USB-C, wireless; 2 is a
+## programmable USB PD source) is external power, even when the
 ## battery says [code]Discharging[/code] or [code]Not charging[/code]. A
 ## charge limit looks like "not charging" while the adapter stays online, and
 ## that is still a charger, the same rule as Android's [code]plugged[/code]
@@ -218,7 +219,7 @@ static func power_source_from_supplies(supplies: Dictionary) -> int:
 		var online := _field(supply, "online")
 		if _ADAPTER_TYPES.has(type):
 			adapter_present = true
-			if online == "1":
+			if _is_online(online):
 				adapter_online = true
 		elif _BATTERY_TYPES.has(type):
 			battery_present = true
@@ -342,6 +343,14 @@ static func _read_file(path: String) -> Variant:
 	var text := bytes.get_string_from_ascii().strip_edges()
 	file.close()
 	return text
+
+
+## Whether an adapter's [code]online[/code] value means it is feeding the
+## machine: [code]1[/code] (online, fixed voltage) or [code]2[/code] (online,
+## programmable: a USB PD PPS source). The kernel's own
+## [code]power_supply_is_system_supplied()[/code] takes any value above 0.
+static func _is_online(online: String) -> bool:
+	return online.is_valid_int() and online.to_int() > 0
 
 
 static func _field(supply: Dictionary, key: String) -> String:

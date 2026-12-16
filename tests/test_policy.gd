@@ -314,3 +314,7 @@ func test_frame_rate_vote() -> void:
 	assert_eq(Facade.frame_rate_vote(60, 120.0), 60.0, "a cap votes the cap")
 	assert_eq(Facade.frame_rate_vote(0, 0.0), 0.0, "nothing known, no request")
 	assert_eq(Facade.frame_rate_vote(0, -5.0), 0.0, "a negative peak is unknown")
+	assert_eq(Facade.frame_rate_vote(5000, 120.0), 120.0, "a cap above the peak votes the peak")
+	assert_eq(Facade.frame_rate_vote(144, 120.0), 120.0, "the panel cannot go past its peak")
+	assert_eq(Facade.frame_rate_vote(120, 120.0), 120.0, "a cap at the peak")
+	assert_eq(Facade.frame_rate_vote(5000, 0.0), 5000.0, "an unknown peak leaves the cap")

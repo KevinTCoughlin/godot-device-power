@@ -67,6 +67,18 @@ func test_the_vote_follows_the_games_cap() -> void:
 	assert_eq(mock.votes.back(), 120.0, "uncapped votes the peak again")
 
 
+func test_a_cap_above_the_peak_votes_the_peak() -> void:
+	# Some games set a huge max_fps to mean "uncapped". The Android plugin
+	# refuses a vote above 1000 and keeps the last one it made, so voting the
+	# cap itself would leave a menu's 30 in force for the rest of the game.
+	Engine.max_fps = 30
+	power._process(0.0)
+	assert_eq(mock.votes.back(), 30.0, "the menu's cap")
+	Engine.max_fps = 5000
+	power._process(0.0)
+	assert_eq(mock.votes.back(), 120.0, "the panel's peak, not 5000")
+
+
 func test_resuming_resends_the_vote_and_asks_for_an_update() -> void:
 	var before := mock.votes.size()
 	power._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
