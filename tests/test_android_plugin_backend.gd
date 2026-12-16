@@ -120,6 +120,46 @@ func test_vote_results() -> void:
 	assert_false(backend.vote_frame_rate(60.0), "nor is a string")
 
 
+func test_the_vote_needs_android_11() -> void:
+	for sdk: int in [24, 29]:
+		var old := FakePlugin.new()
+		old.sdk_int = sdk
+		assert_false(DevicePowerAndroidPluginBackend.new(old).can_vote_frame_rate(), "API %d" % sdk)
+		old.free()
+	for sdk: int in [30, 31, 37]:
+		var current := FakePlugin.new()
+		current.sdk_int = sdk
+		assert_true(
+			DevicePowerAndroidPluginBackend.new(current).can_vote_frame_rate(), "API %d" % sdk
+		)
+		current.free()
+
+
+func test_an_unreadable_api_level_leaves_the_vote_to_the_plugin() -> void:
+	for sdk: Variant in [null, "29", true, 29.0]:
+		var odd := FakePlugin.new()
+		odd.sdk_int = sdk
+		assert_true(
+			DevicePowerAndroidPluginBackend.new(odd).can_vote_frame_rate(),
+			"%s is not a level" % [sdk]
+		)
+		odd.free()
+
+
+func test_the_facade_does_not_vote_below_android_11() -> void:
+	var old := FakePlugin.new()
+	old.sdk_int = 29
+	old.refresh_rates = PackedFloat32Array([60.0, 90.0])
+	power.set_backend(DevicePowerAndroidPluginBackend.new(old))
+	Engine.max_fps = 30
+	power._process(0.0)
+	power.refresh()
+	power.vote_frame_rate = false
+	assert_eq(old.votes, [], "no vote sent")
+	power.set_backend(DevicePowerMockBackend.new())
+	old.free()
+
+
 func test_garbage_rates_are_not_sent() -> void:
 	assert_false(backend.vote_frame_rate(NAN), "NaN")
 	assert_false(backend.vote_frame_rate(-1.0), "negative")

@@ -39,7 +39,12 @@ const _SIGNALS := {
 	&"refresh_rates_changed": 0,
 }
 
+## [code]Surface.setFrameRate()[/code] arrived in this API level (Android 11).
+const VOTE_SDK := 30
+
 var _plugin: Object
+## Whether the plugin can vote on this device, read once from its API level.
+var _can_vote := true
 ## Callables actually connected, so they can be disconnected. An
 ## [code]unbind[/code]ed callable is not the method itself.
 var _plugin_hooks: Array[Dictionary] = []
@@ -49,6 +54,11 @@ func _init(plugin: Object) -> void:
 	_plugin = plugin
 	if not is_compatible():
 		return
+	# The level never changes while the app runs, so it is read once. One the
+	# backend cannot read leaves the vote on: the plugin refuses it itself.
+	var sdk: Variant = _call_plugin("getSdkInt")
+	if sdk is int and sdk < VOTE_SDK:
+		_can_vote = false
 	for signal_name: StringName in _SIGNALS:
 		if _plugin.has_signal(signal_name):
 			var arity: int = _SIGNALS[signal_name]
@@ -87,8 +97,9 @@ func pushes_changes() -> bool:
 	return true
 
 
+## False below Android 11, which has no [code]Surface.setFrameRate()[/code].
 func can_vote_frame_rate() -> bool:
-	return true
+	return _can_vote
 
 
 func request_update() -> void:

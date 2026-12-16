@@ -29,7 +29,7 @@ extends Node
 ## the addon also tells the platform the rate the game is actually running
 ## at: [member Engine.max_fps] when it is set, the panel's peak when it is 0.
 ## So a game that drops its cap on menus (say to 30) lets the panel follow.
-## On Android that is [code]Surface.setFrameRate()[/code] (Android 12+). On
+## On Android that is [code]Surface.setFrameRate()[/code] (Android 11+). On
 ## a Pixel 10 with Android 16 it lifted Android's game default frame rate
 ## (60) for an app that stays a game, and let the panel drop to 60 Hz on
 ## battery. The user's peak refresh rate setting still caps it.

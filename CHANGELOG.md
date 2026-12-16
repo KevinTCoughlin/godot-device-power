@@ -8,6 +8,24 @@ Before 1.0 the public API may change in a minor release.
 
 ## [Unreleased]
 
+### Added
+
+- The frame-rate vote works on Android 11 (API 30), in the plugin and the
+  `JavaClassWrapper` fallback. Android 11 has `Surface.setFrameRate(rate,
+  compatibility)` but not the Android 12 overload with a change strategy, so
+  it gets the two-argument call with `FRAME_RATE_COMPATIBILITY_DEFAULT`. Its
+  SurfaceFlinger keeps a vote within the current mode's config group, so the
+  switch is seamless, as `CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS` asks for on
+  Android 12 and later, where nothing changes. Until now the vote started at
+  Android 12, so on an Android 11 phone with a 90 or 120 Hz panel a game
+  could not ask for its rate or let the panel drop on a menu.
+- `can_vote_frame_rate()` is false below Android 11 on both Android
+  backends (the plugin backend reads the plugin's `getSdkInt()` once), so the
+  facade no longer sends a vote that cannot be made, retries it every poll,
+  or logs it as not made. If the plugin backend cannot read the API level it
+  leaves the vote on, and the plugin refuses a vote it cannot make. The
+  fallback, which reads the level itself, does not vote without it.
+
 ### Fixed
 
 - The Linux backend reads sysfs and `platform_profile` files as ASCII. A file

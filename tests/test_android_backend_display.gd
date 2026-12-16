@@ -5,7 +5,8 @@ extends "res://tests/android_backend_case.gd"
 
 ## DevicePowerAndroidBackend's display reads: which refresh rates count
 ## (current resolution, alternatives from API 31, noise and garbage), and
-## the frame rate vote without a render surface.
+## the frame rate vote: which call each API level makes, and none without a
+## render surface.
 
 
 func test_refresh_rates_need_api_30() -> void:
@@ -107,5 +108,59 @@ func test_the_current_mode_without_a_size_is_unknown() -> void:
 
 
 func test_no_vote_without_a_render_surface() -> void:
-	assert_false(_make_backend(30).vote_frame_rate(60.0), "API 30")
+	assert_false(_make_backend(30).vote_frame_rate(60.0), "API 30, no surface")
 	assert_false(backend.vote_frame_rate(60.0), "the Godot class cannot be wrapped here")
+
+
+func test_the_vote_needs_android_11() -> void:
+	var surface := FakeAndroid.Surface.new()
+	for sdk: int in [0, 24, 29]:
+		var old := _make_voting_backend(sdk, surface)
+		assert_false(old.can_vote_frame_rate(), "API %d cannot vote" % sdk)
+		assert_false(old.vote_frame_rate(60.0), "API %d" % sdk)
+	assert_eq(surface.calls, [], "no call below API 30")
+	for sdk: int in [30, 31, 34, 37]:
+		assert_true(_make_backend(sdk).can_vote_frame_rate(), "API %d can vote" % sdk)
+
+
+func test_android_11_votes_without_a_strategy() -> void:
+	# Surface.setFrameRate(float, int): the only call Android 11 has.
+	var surface := FakeAndroid.Surface.new()
+	var android_11 := _make_voting_backend(30, surface)
+	assert_true(android_11.vote_frame_rate(120.0), "made")
+	assert_true(android_11.vote_frame_rate(0.0), "withdrawn")
+	assert_eq(surface.calls, [[120.0, 0], [0.0, 0]], "rate and FRAME_RATE_COMPATIBILITY_DEFAULT")
+
+
+func test_android_12_and_later_vote_seamless_only() -> void:
+	for sdk: int in [31, 34, 37]:
+		var surface := FakeAndroid.Surface.new()
+		assert_true(_make_voting_backend(sdk, surface).vote_frame_rate(90.0), "API %d" % sdk)
+		assert_eq(
+			surface.calls,
+			[[90.0, 0, 0]],
+			"API %d: DEFAULT compatibility, CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS" % sdk
+		)
+
+
+func test_the_facade_votes_on_android_11() -> void:
+	display.modes = [display.current, FakeAndroid.Mode.new(120.0)]
+	var surface := FakeAndroid.Surface.new()
+	power.set_backend(_make_voting_backend(30, surface))
+	assert_eq(surface.calls, [[120.0, 0]], "the peak, uncapped")
+	Engine.max_fps = 30
+	power._process(0.0)
+	assert_eq(surface.calls.back(), [30.0, 0], "the game's cap")
+	power.vote_frame_rate = false
+	assert_eq(surface.calls.back(), [0.0, 0], "turning the vote off withdraws it")
+
+
+func test_the_facade_does_not_vote_below_android_11() -> void:
+	display.modes = [display.current, FakeAndroid.Mode.new(120.0)]
+	var surface := FakeAndroid.Surface.new()
+	power.set_backend(_make_voting_backend(29, surface))
+	Engine.max_fps = 30
+	power._process(0.0)
+	power.refresh()
+	power.vote_frame_rate = false
+	assert_eq(surface.calls, [], "nothing asked of a platform without the call")

@@ -8,6 +8,7 @@ extends Object
 ## field, so a test can hand the backend the wrong type on purpose.
 
 var api_version: Variant = 1
+var sdk_int: Variant = 34
 var power_source: Variant = -1
 var power_saver: Variant = -1
 var game_mode: Variant = 0
@@ -30,6 +31,10 @@ func _init() -> void:
 # gdlint: disable=function-name
 func getApiVersion() -> Variant:
 	return api_version
+
+
+func getSdkInt() -> Variant:
+	return sdk_int
 
 
 func getPowerSource() -> Variant:

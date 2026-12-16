@@ -144,4 +144,19 @@ class Mode:
 	func getAlternativeRefreshRates() -> Variant:
 		return alternatives
 
+
+## Godot's render [code]Surface[/code]: records each frame-rate vote.
+class Surface:
+	extends RefCounted
+
+	## One entry per [code]setFrameRate[/code] call, holding its arguments:
+	## two for Android 11's call, three when a change strategy is passed.
+	var calls: Array = []
+
+	func setFrameRate(rate: Variant, compatibility: Variant, strategy: Variant = null) -> void:
+		if strategy == null:
+			calls.append([rate, compatibility])
+		else:
+			calls.append([rate, compatibility, strategy])
+
 # gdlint: enable=function-name
