@@ -396,8 +396,9 @@ func _run_state_machine(seed_value: int) -> void:
 
 
 ## Random caps, rates and ways of noticing them: whenever the platform takes
-## every vote, the last vote is the game's cap, or the peak when uncapped or
-## capped above it, and never above a known peak.
+## every vote, the last vote is the game's cap paced up to the known rates, or
+## the peak when uncapped or capped above it; never above a known peak, and
+## never below a cap the panel can reach.
 func test_the_vote_tracks_the_cap_and_never_passes_the_peak() -> void:
 	for seed_value in [11, 12, 13, 14, 15, 16]:
 		var rng := RandomNumberGenerator.new()
@@ -429,9 +430,15 @@ func test_the_vote_tracks_the_cap_and_never_passes_the_peak() -> void:
 			var where := "seed %d step %d" % [seed_value, step]
 			var peak: float = power.get_peak_refresh_rate()
 			var vote: float = mock.votes.back()
-			assert_eq(vote, Facade.frame_rate_vote(Engine.max_fps, peak), where)
+			var rates: PackedFloat32Array = power.get_refresh_rates()
+			assert_eq(vote, Facade.frame_rate_vote(Engine.max_fps, peak, rates), where)
 			if peak > 0.0:
 				assert_true(vote <= peak, "%s: vote %.1f above peak %.1f" % [where, vote, peak])
+				if Engine.max_fps > 0 and Engine.max_fps <= peak:
+					assert_true(
+						vote >= Engine.max_fps - 0.5,
+						"%s: vote %.1f below cap %d" % [where, vote, Engine.max_fps]
+					)
 			if not failures.is_empty():
 				return
 

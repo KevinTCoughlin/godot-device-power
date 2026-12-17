@@ -79,6 +79,27 @@ func test_a_cap_above_the_peak_votes_the_peak() -> void:
 	assert_eq(mock.votes.back(), 120.0, "the panel's peak, not 5000")
 
 
+func test_a_cap_between_the_panels_rates_votes_the_next_rate_up() -> void:
+	# A Pixel 10 (60/120 Hz, Android 17) asked for 90 draws at 60, holding
+	# the game below its own cap. Asked for 120 it draws at 120 and the game
+	# runs at its 90.
+	for case in [[90, 120.0], [72, 120.0], [100, 120.0], [45, 60.0], [50, 60.0], [40, 40.0]]:
+		Engine.max_fps = case[0]
+		power._process(0.0)
+		assert_eq(mock.votes.back(), case[1], "a cap of %d" % case[0])
+	Engine.max_fps = 30
+	power._process(0.0)
+	assert_eq(mock.votes.back(), 30.0, "a menu's 30 is shown evenly and stays 30")
+	mock.refresh_rates = PackedFloat32Array([90.0])
+	power.refresh()
+	Engine.max_fps = 60
+	power._process(0.0)
+	assert_eq(mock.votes.back(), 90.0, "60 on a panel fixed at 90 votes 90, as paced_cap() does")
+	Engine.max_fps = 45
+	power._process(0.0)
+	assert_eq(mock.votes.back(), 45.0, "45 is half of 90")
+
+
 func test_resuming_resends_the_vote_and_asks_for_an_update() -> void:
 	var before := mock.votes.size()
 	power._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
@@ -191,18 +212,18 @@ func test_vote_frame_rate_off_withdraws_the_vote_and_sends_nothing_more() -> voi
 
 func test_vote_frame_rate_back_on_votes_at_once() -> void:
 	power.vote_frame_rate = false
-	Engine.max_fps = 45
+	Engine.max_fps = 40
 	power.vote_frame_rate = true
-	assert_eq(mock.votes[-1], 45.0, "the current cap, without waiting for a frame")
+	assert_eq(mock.votes[-1], 40.0, "the current cap, without waiting for a frame")
 	assert_eq(mock.votes.size(), 3, "vote, withdrawal, vote")
 
 
 func test_vote_frame_rate_off_withdraws_a_vote_that_reported_failure() -> void:
 	# The plugin keeps a rate it could not apply yet and applies it later.
 	mock.vote_ok = false
-	Engine.max_fps = 50
+	Engine.max_fps = 40
 	power._process(0.0)
-	assert_eq(mock.votes[-1], 50.0, "tried")
+	assert_eq(mock.votes[-1], 40.0, "tried")
 	power.vote_frame_rate = false
 	assert_eq(mock.votes[-1], 0.0, "withdrawn anyway")
 
