@@ -37,6 +37,13 @@ Before 1.0 the public API may change in a minor release.
   `Engine.max_fps` to mean uncapped) is now voted as the peak. The Android
   plugin refuses a vote above 1000 and keeps the one it last made, so after a
   menu's 30, a `max_fps` above 1000 left the panel held at 30.
+- A game cap between the panel's rates is now voted rounded up to a rate the
+  panel shows evenly, as `paced_cap()` rounds the recommended cap:
+  `frame_rate_vote()` takes the refresh rates as an optional third argument.
+  On a Pixel 10 (60/120 Hz, Android 17), a vote of 72, 90 or 100 made
+  SurfaceFlinger draw at 60, so a game capped at 90 ran at 60. It now votes
+  120 and runs at its 90. A cap of 45 or 50 votes 60 (the panel drew at 120
+  before); 30, 40, 60 and 120 are voted as before.
 
 - The Linux backend reads sysfs and `platform_profile` files as ASCII. A file
   holding bytes that are not UTF-8 made Godot print a Unicode parsing error on

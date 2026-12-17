@@ -318,3 +318,20 @@ func test_frame_rate_vote() -> void:
 	assert_eq(Facade.frame_rate_vote(144, 120.0), 120.0, "the panel cannot go past its peak")
 	assert_eq(Facade.frame_rate_vote(120, 120.0), 120.0, "a cap at the peak")
 	assert_eq(Facade.frame_rate_vote(5000, 0.0), 5000.0, "an unknown peak leaves the cap")
+	var pixel := PackedFloat32Array([60.0, 120.00001])
+	assert_eq(
+		Facade.frame_rate_vote(90, 120.00001, pixel), 120.0, "90 between 60 and 120 votes 120"
+	)
+	assert_eq(Facade.frame_rate_vote(72, 120.00001, pixel), 120.0, "72 votes 120")
+	assert_eq(Facade.frame_rate_vote(45, 120.00001, pixel), 60.0, "45 votes 60")
+	assert_eq(Facade.frame_rate_vote(30, 120.00001, pixel), 30.0, "30 is shown evenly: stays")
+	assert_eq(Facade.frame_rate_vote(40, 120.00001, pixel), 40.0, "40 is a third of 120: stays")
+	assert_eq(Facade.frame_rate_vote(60, 120.00001, pixel), 60.0, "a panel rate stays")
+	assert_eq(
+		Facade.frame_rate_vote(144, 120.00001, pixel), 120.00001, "above every rate: the peak"
+	)
+	assert_eq(Facade.frame_rate_vote(0, 120.00001, pixel), 120.00001, "uncapped: the peak")
+	assert_eq(Facade.frame_rate_vote(90, 120.0), 90.0, "without rates the cap is voted as is")
+	var tablet := PackedFloat32Array([90.0])
+	assert_eq(Facade.frame_rate_vote(60, 90.0, tablet), 90.0, "60 on a fixed 90 Hz panel")
+	assert_eq(Facade.frame_rate_vote(30, 90.0, tablet), 30.0, "30 on 90 Hz stays")

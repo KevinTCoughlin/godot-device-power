@@ -286,7 +286,10 @@ with your own numbers.
 
 With `vote_frame_rate` on, the addon asks the platform for the rate the game
 actually runs at: `Engine.max_fps` when set, the panel's peak when it is 0 or
-above the peak (a game that sets a huge `max_fps` to mean uncapped). A
+above the peak (a game that sets a huge `max_fps` to mean uncapped). A cap the
+panel cannot show evenly is rounded up first, as `paced_cap()` does: 90 on a
+60/120 Hz panel is voted as 120, because a Pixel 10 asked for 90 draws at 60
+and holds the game below its own cap. A
 game that drops to 30 fps on menus lets the panel follow instead of holding it
 at its peak. The vote follows a change of `Engine.max_fps` within a frame, and
 is resent after the app resumes. The handler that applies
@@ -352,6 +355,7 @@ Facts the design rests on, from testing on a Pixel 10, a Lenovo Tab
 | Device | Android | Panel as apps see it | Verified |
 | --- | --- | --- | --- |
 | Pixel 10 | 16 | 60 / 120 Hz | vote lifts the game default to 120 fps; 60 on battery; power numbers above |
+| Pixel 10 | 17 (beta, API 37) | 60 / 120 Hz | 2026-12-16, 4.8-stable demo, both backends: charger, saver, thermal, resume, and the vote from 20 to 5000 fps (below) |
 | Lenovo Tab TB336FU | 16 | fixed 90 Hz | reports one rate; the reason a 60 cap is paced up to 90 |
 | Galaxy A16 (SM-A166U1) | 16 | fixed 90 Hz (60 hidden from apps) | apps are told `[90]` by both display APIs |
 
@@ -631,6 +635,24 @@ override-status 3` to exercise the battery and thermal paths.
   seen; an Android 11 phone with a 90 or 120 Hz panel has not been tested.
   The same exports on the Pixel 10 (Android 17 beta) still voted 120 with
   `OnlySeamless`, and 60 on battery.
+- Pixel 10, Android 17 beta (API 37), 2026-12-16, Gradle (`android_plugin`)
+  and non-Gradle (`android`) 4.8-stable debug exports of the demo. Charger
+  (`cmd battery unplug`, `set ac|usb|wireless|dock 1`, `reset`): battery
+  is 60, any plug type is uncapped at 120; a level change alone emits
+  nothing. Battery saver on battery reads on and off (Android refuses it on
+  the charger). `cmd thermalservice override-status` 1 to 6: Light none,
+  Moderate 60, Severe and above 30, released 30 s after the status cleared.
+  A change made while the app was in the background (unplug plus Moderate)
+  was read within 2 s of resuming, and the new surface carried the vote.
+  `dumpsys display` lists two modes, 60 and 120 Hz, each the other's
+  alternative; render rates 120, 60, 40, 30, 24 and 20. Votes as
+  SurfaceFlinger saw them: every cap from 20 to 120 was reached (24, 30, 40,
+  60 and 120 as voted; 45 and 50 as 60; 72, 90, 100 and 119 as 120), and
+  121 to `2147483647` voted the peak (120). Before the cap was paced, a vote
+  of 72, 90 or 100 drew at 60 and held the game to 60 fps.
+  The device's thermal headroom (`cmd thermalservice headroom`, 0.39 at rest)
+  and the Performance and Battery game modes (not offered to an app without
+  a game mode config) were not exercised: the addon does not read headroom.
 
 ## Prior art
 

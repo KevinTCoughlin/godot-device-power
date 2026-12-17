@@ -27,7 +27,8 @@ extends Node
 ##
 ## [b]Asking the display.[/b] With [member vote_frame_rate] on (the default),
 ## the addon also tells the platform the rate the game is actually running
-## at: [member Engine.max_fps] when it is set, the panel's peak when it is 0.
+## at: [member Engine.max_fps] when it is set, rounded up to a rate the panel
+## shows evenly (see [method frame_rate_vote]), the panel's peak when it is 0.
 ## So a game that drops its cap on menus (say to 30) lets the panel follow.
 ## On Android that is [code]Surface.setFrameRate()[/code] (Android 11+). On
 ## a Pixel 10 with Android 16 it lifted Android's game default frame rate
@@ -421,10 +422,21 @@ static func thermal_limit(
 ## when uncapped or capped above the peak (the panel cannot go faster), or
 ## [code]0.0[/code] (withdraw the request) when neither is known. A cap above
 ## an unknown peak is voted as is.
-static func frame_rate_vote(cap: int, peak_refresh_rate: float) -> float:
+##
+## With [param refresh_rates], a cap the display cannot show evenly is first
+## rounded up as in [method paced_cap]: 90 on a 60/120 Hz panel votes 120,
+## 45 votes 60, and 30 stays 30. Asked for 90, a Pixel 10 on Android 17
+## draws at 60 and holds the game below its own cap; asked for 120, the game
+## runs at its 90.
+static func frame_rate_vote(
+	cap: int,
+	peak_refresh_rate: float,
+	refresh_rates: PackedFloat32Array = PackedFloat32Array(),
+) -> float:
 	var peak := maxf(peak_refresh_rate, 0.0)
-	if cap > 0 and (peak <= 0.0 or cap < peak):
-		return float(cap)
+	var paced := paced_cap(cap, refresh_rates)
+	if paced > 0 and (peak <= 0.0 or paced < peak):
+		return float(paced)
 	return peak
 
 
@@ -615,7 +627,7 @@ static func _same_refresh_rates(fresh: PackedFloat32Array, previous: PackedFloat
 
 ## What to vote: the cap the game actually runs under.
 func _vote_target() -> float:
-	return frame_rate_vote(Engine.max_fps, _peak_refresh_rate)
+	return frame_rate_vote(Engine.max_fps, _peak_refresh_rate, _refresh_rates)
 
 
 func _vote() -> void:
