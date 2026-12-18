@@ -8,6 +8,8 @@ Before 1.0 the public API may change in a minor release.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-18
+
 ### Added
 
 - The frame-rate vote works on Android 11 (API 30), in the plugin and the
@@ -374,7 +376,8 @@ on a charger, 60/90/90 on battery, 60/45/45 at Moderate heat, 30 at Severe;
 live charger and heat changes reach the cap within about half a second, and
 the frame rate vote survives the app going to the background.
 
-[Unreleased]: https://github.com/KevinTCoughlin/godot-device-power/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/KevinTCoughlin/godot-device-power/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/KevinTCoughlin/godot-device-power/releases/tag/v0.5.0
 [0.4.0]: https://github.com/KevinTCoughlin/godot-device-power/releases/tag/v0.4.0
 [0.3.0]: https://github.com/KevinTCoughlin/godot-device-power/releases/tag/v0.3.0
 [0.2.0]: https://github.com/KevinTCoughlin/godot-device-power/releases/tag/v0.2.0

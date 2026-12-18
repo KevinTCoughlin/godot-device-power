@@ -25,7 +25,7 @@ nothing. The web stays unknown.
 - Website: <https://kevintcoughlin.com/godot-device-power/>
 - Repository: <https://github.com/KevinTCoughlin/godot-device-power>
 - License: MIT (see [`LICENSE`](LICENSE))
-- Status: 0.4.0. See [What has been tested](#what-has-been-tested).
+- Status: 0.5.0. See [What has been tested](#what-has-been-tested).
 
 ## Why
 
@@ -603,8 +603,10 @@ override-status 3` to exercise the battery and thermal paths.
   - **Fixtures:** the power-source and battery-saver decisions, against a
     tree laid out like the kernel's (symlinks, trailing newlines, a
     zero-length proc read).
-  - **One real read:** on a ThinkPad (Fedora, tuned-ppd), plugged in at
-    `balanced`, it read external power and saver off.
+  - **Charge limit:** on a ThinkPad running Fedora with the `balanced`
+    profile, the backend reported external power and saver off. AC was
+    online and the battery reported `Not charging` at 77% with a 75% start
+    threshold and an 80% stop threshold.
   - **Not yet:** unplugging and toggling Power Saver on that laptop, and a
     Steam Deck.
 
