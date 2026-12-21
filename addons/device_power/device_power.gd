@@ -362,8 +362,8 @@ static func paced_cap(cap: int, refresh_rates: PackedFloat32Array) -> int:
 	for rate in refresh_rates:
 		if not is_finite(rate) or rate <= 0.0:
 			continue
-		# Display rates are not whole (59.94, 120.00001): allow half a frame.
-		var divisor := maxi(1, floori((rate + 0.5) / cap))
+		# Allow half a frame on the divided rate: 144 / 5 rounds to 29 fps.
+		var divisor := maxi(1, floori(rate / (cap - 0.5)))
 		var paced := rate / divisor
 		if paced >= cap - 0.5 and (best == 0 or roundi(paced) < best):
 			best = roundi(paced)
