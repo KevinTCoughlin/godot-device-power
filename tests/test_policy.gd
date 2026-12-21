@@ -309,6 +309,12 @@ func test_thermal_limit() -> void:
 	assert_eq(Facade.thermal_limit(T.MODERATE, 0, 30), 0, "a zero limit is none")
 
 
+func test_vote_preserves_rounded_thermal_cap() -> void:
+	var rates := PackedFloat32Array([144.0])
+	var cap := Facade.paced_cap_down(30, rates)
+	assert_eq(Facade.frame_rate_vote(cap, 144.0, rates), 29.0, "keep the 144 / 5 cadence")
+
+
 func test_frame_rate_vote() -> void:
 	assert_eq(Facade.frame_rate_vote(0, 120.0), 120.0, "uncapped votes the peak")
 	assert_eq(Facade.frame_rate_vote(60, 120.0), 60.0, "a cap votes the cap")
