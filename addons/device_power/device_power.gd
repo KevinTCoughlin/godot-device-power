@@ -610,19 +610,15 @@ func _read_refresh_rates() -> bool:
 static func _same_refresh_rates(fresh: PackedFloat32Array, previous: PackedFloat32Array) -> bool:
 	if fresh.size() != previous.size():
 		return false
-	var used := PackedByteArray()
-	used.resize(previous.size())
-	for rate in fresh:
-		var found := false
-		for index in previous.size():
-			var same: bool = (
-				used[index] == 0 and absf(rate - previous[index]) < DevicePowerBackend.SAME_RATE_HZ
-			)
-			if same:
-				used[index] = 1
-				found = true
-				break
-		if not found:
+	# Match lowest to lowest so a rate close to two candidates cannot take
+	# the only match for another rate. Sort copies to keep the reported order.
+	var sorted_fresh := fresh.duplicate()
+	var sorted_previous := previous.duplicate()
+	sorted_fresh.sort()
+	sorted_previous.sort()
+	for index in sorted_fresh.size():
+		var delta := absf(sorted_fresh[index] - sorted_previous[index])
+		if delta >= DevicePowerBackend.SAME_RATE_HZ:
 			return false
 	return true
 
