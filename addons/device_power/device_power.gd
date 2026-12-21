@@ -237,6 +237,8 @@ func _detach_backend() -> void:
 		return
 	if _backend.changed.is_connected(_on_backend_changed):
 		_backend.changed.disconnect(_on_backend_changed)
+	# Clear the request before release disconnects the platform bridge.
+	_withdraw_vote()
 	# While the backend is still referenced, so its script can run.
 	_backend.release()
 	_backend = null

@@ -347,10 +347,12 @@ func test_a_pushing_backend_is_polled_only_as_a_safety_net() -> void:
 
 func test_freeing_the_facade_disconnects_the_backend() -> void:
 	var backend := DevicePowerMockBackend.new()
+	backend.refresh_rates = PackedFloat32Array([120.0])
 	var facade := make_facade()
 	facade.set_backend(backend)
 	assert_eq(backend.changed.get_connections().size(), 1, "connected")
 	facade.free()
+	assert_eq(backend.votes, [120.0, 0.0] as Array[float], "freeing withdraws the vote")
 	assert_eq(backend.changed.get_connections().size(), 0, "freed facade drops it")
 	backend.changed.emit()
 
@@ -358,9 +360,12 @@ func test_freeing_the_facade_disconnects_the_backend() -> void:
 func test_replacing_the_backend_disconnects_the_old_one() -> void:
 	var first := DevicePowerMockBackend.new()
 	first.push = true
+	first.refresh_rates = PackedFloat32Array([120.0])
+	first.vote_ok = false
 	var facade := make_facade()
 	facade.set_backend(first)
 	facade.set_backend(DevicePowerNullBackend.new())
+	assert_eq(first.votes, [120.0, 0.0] as Array[float], "replacing withdraws even a pending vote")
 	var before := changes
 	first.push_change()
 	assert_eq(changes - before, 0, "the old backend is no longer heard")
