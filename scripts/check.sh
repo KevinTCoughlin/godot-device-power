@@ -101,10 +101,11 @@ run_tests() {
 # only automatic check that the editor side loads at all.
 run_editor_smoke() {
 	step "editor load smoke test"
-	local godot log before
+	local godot log="" before=""
 	godot="$(godot_bin)"
 	log="$(mktemp)"
 	before="$(mktemp)"
+	trap 'rm -f "${log:-}" "${before:-}"' EXIT RETURN
 	cp "$REPO_ROOT/project.godot" "$before"
 	"$godot" --headless --editor --verbose --path "$REPO_ROOT" --quit-after 120 >"$log" 2>&1 || true
 	# Opening and closing the editor must not touch project.godot. This
@@ -114,20 +115,19 @@ run_editor_smoke() {
 	if ! cmp -s "$before" "$REPO_ROOT/project.godot"; then
 		diff -u "$before" "$REPO_ROOT/project.godot" >&2 || true
 		cp "$before" "$REPO_ROOT/project.godot"
-		rm -f "$before"
 		echo "Starting the editor rewrote project.godot (restored)." >&2
 		return 1
 	fi
-	rm -f "$before"
 	if grep -E "^(SCRIPT )?ERROR|Parse Error" "$log"; then
-		echo "The editor logged errors while loading the plugin (log: $log)." >&2
+		echo "The editor logged errors while loading the plugin:" >&2
+		tail -n 100 "$log" >&2 || true
 		return 1
 	fi
 	if ! grep -q "Completed load for: 'res://addons/device_power/plugin.gd'" "$log"; then
-		echo "The editor did not load res://addons/device_power/plugin.gd (log: $log)." >&2
+		echo "The editor did not load res://addons/device_power/plugin.gd:" >&2
+		tail -n 100 "$log" >&2 || true
 		return 1
 	fi
-	rm -f "$log"
 	echo "plugin.gd and export_plugin.gd loaded without errors"
 }
 

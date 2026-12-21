@@ -52,12 +52,14 @@ if [[ -z "${host_cxx}" ]]; then
 fi
 # The .exe suffix lets Windows run it; elsewhere it is only a name.
 mapping_dir="$(mktemp -d)"
+trap 'rm -rf "${mapping_dir:-}"' EXIT
 mapping_test="${mapping_dir}/test_power_status.exe"
 "${host_cxx}" -std=c++17 -Wall -Wextra -Werror -I native/src \
 	native/src/power_status.cpp native/tests/test_power_status.cpp \
 	-o "${mapping_test}"
 "${mapping_test}"
 rm -rf "${mapping_dir}"
+mapping_dir=""
 
 if ! command -v scons >/dev/null 2>&1; then
 	echo "scons is required (https://scons.org)." >&2
