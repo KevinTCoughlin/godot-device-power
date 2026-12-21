@@ -144,19 +144,20 @@ func test_a_polled_backend_notices_a_refresh_rate_change_without_focus() -> void
 
 
 func test_float_noise_in_the_refresh_rate_does_not_flap() -> void:
-	mock.refresh_rates = PackedFloat32Array([60.000004, 120.00001])
-	var fresh := make_facade()
-	fresh.set_backend(mock)
+	var initial := PackedFloat32Array([60.0, 60.625])
+	mock.refresh_rates = initial
+	power.refresh()
 	var before := changes
-	mock.refresh_rates = PackedFloat32Array([120.4, 59.94])
-	fresh.refresh()
-	assert_eq(changes - before, 0, "within half a hertz is the same list")
-	assert_eq(
-		fresh.get_refresh_rates(),
-		PackedFloat32Array([60.000004, 120.00001]),
-		"the first reading is kept",
-	)
-	fresh.free()
+	# 60.25 is close to both old rates, but 59.6875 is only close to 60.
+	mock.refresh_rates = PackedFloat32Array([60.25, 59.6875])
+	power.refresh()
+	assert_eq(changes - before, 0, "both rates still have a distinct match")
+	assert_eq(power.get_refresh_rates(), initial, "keep the original reading")
+	var updated := PackedFloat32Array([60.25, 59.375])
+	mock.refresh_rates = updated
+	power.refresh()
+	assert_eq(changes - before, 1, "a rate outside the tolerance still emits")
+	assert_eq(power.get_refresh_rates(), updated, "report new rates in backend order")
 
 
 func test_a_failed_vote_is_retried_on_polls_not_every_frame() -> void:
