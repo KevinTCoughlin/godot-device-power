@@ -385,8 +385,8 @@ static func paced_cap_down(cap: int, refresh_rates: PackedFloat32Array) -> int:
 	for rate in refresh_rates:
 		if not is_finite(rate) or rate <= 0.0:
 			continue
-		# Half a frame of slack, as in paced_cap(): 59.94 Hz paces a 60 cap.
-		var divisor := maxi(1, ceili((rate - 0.5) / cap))
+		# The divided rate must be strictly below cap + 0.5: a tie rounds up.
+		var divisor := maxi(1, floori(rate / (cap + 0.5)) + 1)
 		var paced := roundi(rate / divisor)
 		if paced >= 1 and paced <= cap and paced > best:
 			best = paced

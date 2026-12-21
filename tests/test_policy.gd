@@ -273,6 +273,11 @@ func test_paced_cap_leaves_what_it_cannot_judge() -> void:
 	assert_eq(Facade.paced_cap(60, PackedFloat32Array([NAN, -1.0])), 60, "garbage rates")
 
 
+func test_paced_cap_down_uses_the_rounding_boundary_after_division() -> void:
+	assert_eq(Facade.paced_cap_down(60, PackedFloat32Array([120.75])), 60, "60.375 rounds to 60")
+	assert_eq(Facade.paced_cap_down(60, PackedFloat32Array([121.0])), 40, "60.5 rounds above 60")
+
+
 func test_paced_cap_down_rounds_down_to_an_even_rate() -> void:
 	var pixel := PackedFloat32Array([60.000004, 120.00001])
 	var tablet := PackedFloat32Array([90.0])
