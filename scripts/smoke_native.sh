@@ -34,6 +34,7 @@ if ! "${GODOT_BIN}" --headless --path "${REPO_ROOT}" --import >/dev/null 2>&1; t
 fi
 
 log="$(mktemp)"
+trap 'rm -f "${log:-}"' EXIT
 set +e
 "${GODOT_BIN}" --headless --path "${REPO_ROOT}" --script res://tests/smoke_native.gd >"${log}" 2>&1
 status=$?
@@ -47,4 +48,3 @@ if grep -E "^(SCRIPT )?ERROR|Parse Error" "${log}"; then
 	echo "native smoke logged an error" >&2
 	exit 1
 fi
-rm -f "${log}"

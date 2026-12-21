@@ -78,9 +78,10 @@ write_zip() {
 	local workdir="$1"
 	local archive="$2"
 	shift 2
-	local list tmp
+	local list="" tmp=""
 	list="$(mktemp)"
 	tmp="$(mktemp)"
+	trap 'rm -f "${list:-}" "${tmp:-}"' EXIT RETURN
 	rm -f "$tmp"
 	(
 		cd "$workdir"
@@ -89,6 +90,8 @@ write_zip() {
 	)
 	rm -f "$list"
 	mv "$tmp" "$archive"
+	list=""
+	tmp=""
 }
 
 write_zip dist "dist/${name}.zip" "$name"

@@ -38,7 +38,7 @@ mkdir -p "$dest"
 fetch() {
 	local url="$1" out="$2" attempt
 	for attempt in 1 2; do
-		if curl -fL --connect-timeout 20 --max-time 300 \
+		if curl --proto '=https' --tlsv1.2 -fL --connect-timeout 20 --max-time 300 \
 			-A "godot-device-power/check_godot_lib" \
 			-o "$out" "$url"; then
 			return 0
