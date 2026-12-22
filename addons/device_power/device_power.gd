@@ -435,7 +435,9 @@ static func frame_rate_vote(
 	peak_refresh_rate: float,
 	refresh_rates: PackedFloat32Array = PackedFloat32Array(),
 ) -> float:
-	var peak := maxf(peak_refresh_rate, 0.0)
+	var peak := (
+		peak_refresh_rate if is_finite(peak_refresh_rate) and peak_refresh_rate > 0.0 else 0.0
+	)
 	var paced := paced_cap(cap, refresh_rates)
 	if paced > 0 and (peak <= 0.0 or paced < peak):
 		return float(paced)
