@@ -282,6 +282,31 @@ func test_garbage_refresh_rates_are_unknown() -> void:
 	assert_eq(bad.votes, [0.0] as Array[float], "nothing known: the vote is withdrawn")
 	broken.free()
 
+	var absurd := DevicePowerMockBackend.new()
+	absurd.game_mode = M.PERFORMANCE
+	absurd.refresh_rates = PackedFloat32Array([1.0e30, 3.4e38])
+	var facade := make_facade()
+	facade.set_backend(absurd)
+	assert_eq(facade.get_peak_refresh_rate(), 0.0, "absurd rates produce no peak")
+	assert_eq(facade.get_refresh_rates(), PackedFloat32Array(), "absurd rates are dropped")
+	assert_eq(absurd.votes, [0.0] as Array[float], "absurd peak withdraws the vote")
+	assert_eq(
+		facade.recommended_fps_cap(120.0),
+		120,
+		"performance mode falls back to the caller's refresh rate"
+	)
+
+	absurd.refresh_rates = PackedFloat32Array([1.0e30, 120.0])
+	facade.refresh()
+	assert_eq(facade.get_peak_refresh_rate(), 120.0, "real rate remains the peak")
+	assert_eq(
+		facade.get_refresh_rates(),
+		PackedFloat32Array([120.0]),
+		"absurd rate is skipped beside a real one"
+	)
+	assert_eq(absurd.votes.back(), 120.0, "vote uses the real peak")
+	facade.free()
+
 
 func test_the_null_backend_imposes_nothing() -> void:
 	var plain := make_facade()

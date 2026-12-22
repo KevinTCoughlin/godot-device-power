@@ -438,7 +438,9 @@ static func frame_rate_vote(
 	refresh_rates: PackedFloat32Array = PackedFloat32Array(),
 ) -> float:
 	var peak := (
-		peak_refresh_rate if is_finite(peak_refresh_rate) and peak_refresh_rate > 0.0 else 0.0
+		peak_refresh_rate
+		if is_finite(peak_refresh_rate) and peak_refresh_rate > 0.0 and peak_refresh_rate < _MAX_FPS
+		else 0.0
 	)
 	var paced := paced_cap(cap, refresh_rates)
 	if paced > 0 and (peak <= 0.0 or paced < peak):
@@ -602,7 +604,12 @@ func _read_refresh_rates() -> bool:
 	var rates := PackedFloat32Array()
 	var peak := 0.0
 	for rate in _backend.get_refresh_rates():
-		if is_finite(rate) and rate > 0.0 and DevicePowerBackend.merge_refresh_rate(rates, rate):
+		if (
+			is_finite(rate)
+			and rate > 0.0
+			and rate < _MAX_FPS
+			and DevicePowerBackend.merge_refresh_rate(rates, rate)
+		):
 			peak = maxf(peak, rate)
 	if _same_refresh_rates(rates, _refresh_rates):
 		return false
