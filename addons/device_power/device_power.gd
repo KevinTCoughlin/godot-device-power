@@ -206,15 +206,17 @@ func _notification(what: int) -> void:
 
 
 ## Replaces the backend and reads it at once. Tests inject a
-## [DevicePowerMockBackend] here.
+## [DevicePowerMockBackend] here. Passing the already active backend re-reads
+## it in place without releasing it.
 func set_backend(backend: DevicePowerBackend) -> void:
 	assert(
 		backend != null,
 		"DevicePower.set_backend() requires a backend; use DevicePowerNullBackend.new()."
 	)
-	_detach_backend()
-	_backend = backend
-	_backend.changed.connect(_on_backend_changed)
+	if backend != _backend:
+		_detach_backend()
+		_backend = backend
+		_backend.changed.connect(_on_backend_changed)
 	_back_off = ThermalBackOff.NONE
 	_cooling_since = -1.0
 	_voted = -1.0
