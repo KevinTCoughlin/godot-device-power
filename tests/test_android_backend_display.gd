@@ -107,6 +107,22 @@ func test_the_current_mode_without_a_size_is_unknown() -> void:
 	assert_eq(backend.get_refresh_rates(), PackedFloat32Array())
 
 
+func test_editing_returned_refresh_rates_does_not_corrupt_the_cache() -> void:
+	display.modes = [display.current, FakeAndroid.Mode.new(120.0)]
+	var rates := backend.get_refresh_rates()
+	assert_eq(rates, _rates([60.0, 120.0]), "initial read")
+	rates[0] = 50.0
+	display.modes = null
+	var fallback := backend.get_refresh_rates()
+	assert_eq(fallback, _rates([60.0, 120.0]), "failed read keeps the unmutated cache")
+	fallback.clear()
+	assert_eq(
+		backend.get_refresh_rates(),
+		_rates([60.0, 120.0]),
+		"mutating the fallback copy keeps the cache intact"
+	)
+
+
 func test_no_vote_without_a_render_surface() -> void:
 	assert_false(_make_backend(30).vote_frame_rate(60.0), "API 30, no surface")
 	assert_false(backend.vote_frame_rate(60.0), "the Godot class cannot be wrapped here")
