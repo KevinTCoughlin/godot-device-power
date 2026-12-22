@@ -269,3 +269,23 @@ func test_the_facade_asks_the_plugin_to_refresh_on_focus() -> void:
 	power.set_backend(backend)
 	power._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	assert_eq(plugin.refreshes, 1)
+
+
+func test_reassigning_the_active_plugin_backend_keeps_it_live() -> void:
+	plugin.power_source = 1
+	plugin.refresh_rates = PackedFloat32Array([60.0, 120.0])
+	power.set_backend(backend)
+	plugin.votes.clear()
+	power.set_backend(backend)
+	assert_eq(
+		power.get_power_source(),
+		Facade.PowerSource.EXTERNAL,
+		"re-setting the active backend must not release the plugin"
+	)
+	assert_eq(_signal_listeners(plugin), 4, "plugin signals stay connected once")
+	assert_eq(plugin.votes, [120.0], "active vote is not withdrawn before re-voting")
+	var before := changes
+	plugin.power_source = 0
+	plugin.emit_signal("power_changed", 0, 0)
+	assert_eq(changes - before, 1, "plugin signals still reach the facade")
+	assert_eq(power.get_power_source(), Facade.PowerSource.BATTERY)
