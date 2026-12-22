@@ -443,6 +443,20 @@ func test_the_vote_tracks_the_cap_and_never_passes_the_peak() -> void:
 				return
 
 
+func test_editing_returned_refresh_rates_does_not_change_the_facade() -> void:
+	mock.refresh_rates = PackedFloat32Array([60.0, 120.0])
+	power.refresh()
+	var before := changes
+	var rates: PackedFloat32Array = power.get_refresh_rates()
+	rates[0] = 50.0
+	assert_eq(power.get_refresh_rates(), mock.refresh_rates, "cached rates")
+	Engine.max_fps = 45
+	power._process(0.0)
+	assert_eq(mock.votes.back(), 60.0, "voting still uses the backend's rates")
+	power.refresh()
+	assert_eq(changes, before, "polling an unchanged display does not emit a change")
+
+
 func _observable() -> Array:
 	return [
 		power.get_power_source(),

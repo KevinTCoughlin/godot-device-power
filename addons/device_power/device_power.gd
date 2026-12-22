@@ -285,9 +285,9 @@ func get_peak_refresh_rate() -> float:
 	return _peak_refresh_rate
 
 
-## The refresh rates the display can switch to (empty when unknown).
+## A copy of the refresh rates the display can switch to (empty when unknown).
 func get_refresh_rates() -> PackedFloat32Array:
-	return _refresh_rates
+	return _refresh_rates.duplicate()
 
 
 ## [method fps_cap] for the current state, with [member battery_fps],
