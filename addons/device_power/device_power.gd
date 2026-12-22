@@ -364,7 +364,7 @@ static func paced_cap(cap: int, refresh_rates: PackedFloat32Array) -> int:
 		return cap
 	var best := 0
 	for rate in refresh_rates:
-		if not is_finite(rate) or rate <= 0.0:
+		if not is_finite(rate) or rate <= 0.0 or rate >= _MAX_FPS:
 			continue
 		# Allow half a frame on the divided rate: 144 / 5 rounds to 29 fps.
 		var divisor := maxi(1, floori(rate / (cap - 0.5)))
@@ -385,7 +385,7 @@ static func paced_cap_down(cap: int, refresh_rates: PackedFloat32Array) -> int:
 		return cap
 	var best := 0
 	for rate in refresh_rates:
-		if not is_finite(rate) or rate <= 0.0:
+		if not is_finite(rate) or rate <= 0.0 or rate >= _MAX_FPS:
 			continue
 		# The divided rate must be strictly below cap + 0.5: a tie rounds up.
 		var divisor := maxi(1, floori(rate / (cap + 0.5)) + 1)
@@ -513,12 +513,12 @@ static func _power_cap(
 			# Standard would.
 			return 0
 		GameMode.BATTERY:
-			return battery_mode_fps
+			return maxi(battery_mode_fps, 0)
 	# Only a real true counts. `==` between an int and a bool is a script
 	# error, and in a release export a failed call quietly returns null.
 	var saver_on: bool = power_saver is bool and power_saver
 	if saver_on or power_source == PowerSource.BATTERY:
-		return battery_fps
+		return maxi(battery_fps, 0)
 	return 0
 
 

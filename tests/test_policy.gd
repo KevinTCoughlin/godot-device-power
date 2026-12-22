@@ -271,6 +271,34 @@ func test_paced_cap_leaves_what_it_cannot_judge() -> void:
 	assert_eq(Facade.paced_cap(0, tablet), 0, "no cap stays no cap")
 	assert_eq(Facade.paced_cap(60, PackedFloat32Array()), 60, "unknown rates")
 	assert_eq(Facade.paced_cap(60, PackedFloat32Array([NAN, -1.0])), 60, "garbage rates")
+	assert_eq(
+		Facade.paced_cap(60, PackedFloat32Array([1.0e30, 3.4e38])),
+		60,
+		"absurd refresh rates do not overflow pacing"
+	)
+	assert_eq(
+		Facade.paced_cap(60, PackedFloat32Array([1.0e30, 90.0])),
+		90,
+		"absurd refresh rates are ignored beside real ones"
+	)
+
+
+func test_negative_power_caps_impose_nothing() -> void:
+	assert_eq(
+		Facade.fps_cap(S.BATTERY, false, M.STANDARD, 120.0, -10, 30),
+		0,
+		"negative battery_fps imposes no cap"
+	)
+	assert_eq(
+		Facade.fps_cap(S.EXTERNAL, true, M.STANDARD, 120.0, -10, 30),
+		0,
+		"negative battery_fps with saver imposes no cap"
+	)
+	assert_eq(
+		Facade.fps_cap(S.EXTERNAL, false, M.BATTERY, 120.0, 60, -10),
+		0,
+		"negative battery_mode_fps imposes no cap"
+	)
 
 
 func test_paced_cap_down_uses_the_rounding_boundary_after_division() -> void:
