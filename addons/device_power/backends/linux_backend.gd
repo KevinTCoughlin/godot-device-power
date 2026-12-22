@@ -202,7 +202,8 @@ func get_refresh_rates() -> PackedFloat32Array:
 ## supply names.
 static func power_source_from_supplies(supplies: Dictionary) -> int:
 	var adapter_online := false
-	var adapter_present := false
+	var adapter_offline := false
+	var adapter_unknown := false
 	var battery_present := false
 	var battery_charging := false
 	var battery_known := false
@@ -216,11 +217,14 @@ static func power_source_from_supplies(supplies: Dictionary) -> int:
 			continue
 		var type := _field(supply, "type")
 		var status := _field(supply, "status")
-		var online := _field(supply, "online")
 		if _ADAPTER_TYPES.has(type):
-			adapter_present = true
-			if _is_online(online):
-				adapter_online = true
+			var online := _field(supply, "online")
+			var state := online.to_int() if online.is_valid_int() else -1
+			# The kernel counts both 1 (fixed) and 2 (programmable USB PD)
+			# as online, and treats any positive value as supplying power.
+			adapter_online = adapter_online or state > 0
+			adapter_offline = adapter_offline or state == 0
+			adapter_unknown = adapter_unknown or state < 0
 		elif _BATTERY_TYPES.has(type):
 			battery_present = true
 			if status == "Charging":
@@ -230,10 +234,9 @@ static func power_source_from_supplies(supplies: Dictionary) -> int:
 	# Plugged in, or the pack itself says it is taking charge.
 	if adapter_online or battery_charging:
 		return _SOURCE_EXTERNAL
-	# A pack we can see and no adapter claiming to feed it. An offline
-	# adapter is enough: the machine is unplugged even if the status file
-	# could not be read.
-	if battery_present and (battery_known or adapter_present):
+	# If the pack's status is unknown, infer battery power only when at
+	# least one adapter exists and every adapter explicitly reports offline.
+	if battery_present and (battery_known or (adapter_offline and not adapter_unknown)):
 		return _SOURCE_BATTERY
 	return _SOURCE_UNKNOWN
 
@@ -343,14 +346,6 @@ static func _read_file(path: String) -> Variant:
 	var text := bytes.get_string_from_ascii().strip_edges()
 	file.close()
 	return text
-
-
-## Whether an adapter's [code]online[/code] value means it is feeding the
-## machine: [code]1[/code] (online, fixed voltage) or [code]2[/code] (online,
-## programmable: a USB PD PPS source). The kernel's own
-## [code]power_supply_is_system_supplied()[/code] takes any value above 0.
-static func _is_online(online: String) -> bool:
-	return online.is_valid_int() and online.to_int() > 0
 
 
 static func _field(supply: Dictionary, key: String) -> String:

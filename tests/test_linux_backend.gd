@@ -182,6 +182,16 @@ func test_an_adapter_online_at_any_positive_level_is_external() -> void:
 		assert_eq(Backend.power_source_from_supplies(supplies), 0, "online %s" % online)
 
 
+func test_unknown_adapter_state_does_not_imply_battery_power() -> void:
+	for online: String in ["", "-1", "x"]:
+		var supplies := {"AC": _adapter("Mains", online), "BAT1": _battery("Unknown")}
+		assert_eq(Backend.power_source_from_supplies(supplies), -1, "unknown AC state: %s" % online)
+		supplies["USB"] = _adapter("USB", "0")
+		assert_eq(Backend.power_source_from_supplies(supplies), -1, "AC state is still unknown")
+		supplies["AC"] = _adapter("Mains", "0")
+		assert_eq(Backend.power_source_from_supplies(supplies), 0, "both adapters report offline")
+
+
 func test_a_missing_root_is_unknown_without_an_error() -> void:
 	var backend: DevicePowerLinuxBackend = Backend.new(
 		"/tmp/device-power-no-such-root", Callable(), "/tmp/device-power-no-such-acpi"
