@@ -217,7 +217,7 @@ func get_refresh_rates() -> PackedFloat32Array:
 
 
 func vote_frame_rate(rate: float) -> bool:
-	if _sdk < VOTE_SDK:
+	if _sdk < VOTE_SDK or not is_finite(rate) or rate < 0.0:
 		return false
 	var surface = _surface()
 	if surface == null:
