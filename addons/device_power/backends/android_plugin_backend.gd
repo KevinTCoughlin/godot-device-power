@@ -103,8 +103,7 @@ func can_vote_frame_rate() -> bool:
 
 
 func request_update() -> void:
-	if _plugin != null:
-		_plugin.call("refresh")
+	_call_plugin(&"refresh")
 
 
 func get_power_source() -> int:
@@ -143,9 +142,9 @@ func get_refresh_rates() -> PackedFloat32Array:
 
 
 func vote_frame_rate(rate: float) -> bool:
-	if _plugin == null or not is_finite(rate) or rate < 0.0:
+	if not is_finite(rate) or rate < 0.0 or not _has_plugin_method(&"voteFrameRate"):
 		return false
-	var made: Variant = _plugin.call("voteFrameRate", rate)
+	var made: Variant = _plugin.call(&"voteFrameRate", rate)
 	# A JNI boolean arrives as a bool; JavaClassWrapper has been seen to hand
 	# Java booleans back as ints, so accept either and nothing else.
 	if made is bool:
@@ -155,13 +154,23 @@ func vote_frame_rate(rate: float) -> bool:
 	return false
 
 
-## Calls a getter on the plugin. A missing method is a script error, which a
-## release export turns into a [code]null[/code] return from this function
-## alone; every caller treats [code]null[/code] as unknown.
+## Calls a no-argument plugin method. Missing methods read as unknown
+## without raising a script error (for example, with an older AAR).
 func _call_plugin(method: StringName) -> Variant:
-	if _plugin == null:
+	if not _has_plugin_method(method):
 		return null
 	return _plugin.call(method)
+
+
+func _has_plugin_method(method: StringName) -> bool:
+	if not is_instance_valid(_plugin):
+		return false
+	if _plugin.has_method(method):
+		return true
+	# JNISingleton registers Java methods outside Object.has_method().
+	return (
+		_plugin.has_method(&"has_java_method") and _plugin.call(&"has_java_method", method) == true
+	)
 
 
 func _int_or(value: Variant, fallback: int) -> int:
