@@ -63,6 +63,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - name: Check packaging with a large ZIP listing
+        run: bash tests/package_large_archive.sh
       # The runner image ships the Android SDK (ANDROID_HOME) with its
       # licences accepted; AGP installs platform 36 if the image lacks it.
       - name: Build the AARs, run the JVM unit tests and Android lint

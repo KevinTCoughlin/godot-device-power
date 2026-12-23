@@ -106,7 +106,9 @@ write_zip dist/store "dist/${name}-asset-store.zip" addons
 require_member() {
 	local archive="$1"
 	local member="$2"
-	if ! unzip -l "$archive" | grep -q " ${member}$"; then
+	# Consume the entire listing: grep -q can close the pipe early and
+	# cause unzip to fail with SIGPIPE under pipefail.
+	if ! unzip -Z1 "$archive" | grep -Fx -- "$member" >/dev/null; then
 		echo "${archive} is missing ${member}" >&2
 		exit 1
 	fi
@@ -129,7 +131,7 @@ require_member "$store_zip" "addons/device_power/README.md"
 require_member "$store_zip" "addons/device_power/CHANGELOG.md"
 require_member "$store_zip" "addons/device_power/bin/debug/device_power-debug.aar"
 require_member "$store_zip" "addons/device_power/bin/release/device_power-release.aar"
-if unzip -l "$store_zip" | grep -q '/tests/'; then
+if unzip -Z1 "$store_zip" | grep -F '/tests/' >/dev/null; then
 	echo "The Asset Library zip contains tests." >&2
 	exit 1
 fi
