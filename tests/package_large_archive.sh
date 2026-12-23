@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Kevin Coughlin
+# SPDX-License-Identifier: MIT
+
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+fixture="$(mktemp -d)"
+trap 'rm -rf "$fixture"' EXIT
+
+cd "$fixture"
+mkdir -p scripts addons/device_power/bin/{debug,release}
+cp "$repo_root/scripts/package.sh" scripts/
+mkdir addons/device_power/fixtures
+printf 'version="1.2.3"\n' >addons/device_power/plugin.cfg
+touch README.md LICENSE CHANGELOG.md
+touch addons/device_power/{icon.png,LICENSE,device_power.gd,export_plugin.gd}
+touch addons/device_power/bin/{debug/device_power-debug.aar,release/device_power-release.aar}
+
+# The required entries near the top must be found even when the rest of
+# the ZIP listing is much larger than a pipe buffer.
+printf -v padding '%0120d' 0
+for ((i = 0; i < 1024; i++)); do
+	: >"addons/device_power/fixtures/${padding}-${i}"
+done
+
+SOURCE_DATE_EPOCH=1700000000 bash scripts/package.sh >/dev/null
+cd dist
+sha256sum -c -- *.zip.sha256
