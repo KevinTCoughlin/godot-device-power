@@ -169,18 +169,18 @@ func get_refresh_rates() -> PackedFloat32Array:
 		return PackedFloat32Array()
 	var activity = _runtime.getActivity()
 	if not _ok() or not activity:
-		return _refresh_rates
+		return _refresh_rates.duplicate()
 	var display = activity.getDisplay()
 	if not _ok() or not display:
-		return _refresh_rates
+		return _refresh_rates.duplicate()
 	var current = display.getMode()
 	var modes = display.getSupportedModes()
 	if not _ok() or not current or modes == null:
-		return _refresh_rates
+		return _refresh_rates.duplicate()
 	var width = current.getPhysicalWidth()
 	var height = current.getPhysicalHeight()
 	if not _ok() or width == null or height == null:
-		return _refresh_rates
+		return _refresh_rates.duplicate()
 	var rates := PackedFloat32Array()
 	# The current mode first, as the plugin does: the panel can run it even
 	# when getSupportedModes() (the modes offered to apps) leaves it out.
@@ -194,7 +194,7 @@ func get_refresh_rates() -> PackedFloat32Array:
 		var h = mode.getPhysicalHeight()
 		var r = mode.getRefreshRate()
 		if not _ok() or w == null or h == null or r == null:
-			return _refresh_rates
+			return _refresh_rates.duplicate()
 		if int(w) != int(width) or int(h) != int(height):
 			continue
 		if r is float or r is int:
@@ -207,13 +207,13 @@ func get_refresh_rates() -> PackedFloat32Array:
 		if _sdk >= 31:
 			var alternatives = mode.getAlternativeRefreshRates()
 			if not _ok():
-				return _refresh_rates
+				return _refresh_rates.duplicate()
 			if alternatives != null:
 				for alt in alternatives:
 					if alt is float or alt is int:
 						merge_refresh_rate(rates, alt)
 	_refresh_rates = rates
-	return _refresh_rates
+	return _refresh_rates.duplicate()
 
 
 func vote_frame_rate(rate: float) -> bool:
