@@ -206,15 +206,17 @@ func _notification(what: int) -> void:
 
 
 ## Replaces the backend and reads it at once. Tests inject a
-## [DevicePowerMockBackend] here.
+## [DevicePowerMockBackend] here. Passing the already active backend re-reads
+## it in place without releasing it.
 func set_backend(backend: DevicePowerBackend) -> void:
 	assert(
 		backend != null,
 		"DevicePower.set_backend() requires a backend; use DevicePowerNullBackend.new()."
 	)
-	_detach_backend()
-	_backend = backend
-	_backend.changed.connect(_on_backend_changed)
+	if backend != _backend:
+		_detach_backend()
+		_backend = backend
+		_backend.changed.connect(_on_backend_changed)
 	_back_off = ThermalBackOff.NONE
 	_cooling_since = -1.0
 	_voted = -1.0
@@ -362,7 +364,7 @@ static func paced_cap(cap: int, refresh_rates: PackedFloat32Array) -> int:
 		return cap
 	var best := 0
 	for rate in refresh_rates:
-		if not is_finite(rate) or rate <= 0.0:
+		if not is_finite(rate) or rate <= 0.0 or rate >= _MAX_FPS:
 			continue
 		# Allow half a frame on the divided rate: 144 / 5 rounds to 29 fps.
 		var divisor := maxi(1, floori(rate / (cap - 0.5)))
@@ -383,7 +385,7 @@ static func paced_cap_down(cap: int, refresh_rates: PackedFloat32Array) -> int:
 		return cap
 	var best := 0
 	for rate in refresh_rates:
-		if not is_finite(rate) or rate <= 0.0:
+		if not is_finite(rate) or rate <= 0.0 or rate >= _MAX_FPS:
 			continue
 		# The divided rate must be strictly below cap + 0.5: a tie rounds up.
 		var divisor := maxi(1, floori(rate / (cap + 0.5)) + 1)
@@ -435,7 +437,11 @@ static func frame_rate_vote(
 	peak_refresh_rate: float,
 	refresh_rates: PackedFloat32Array = PackedFloat32Array(),
 ) -> float:
-	var peak := maxf(peak_refresh_rate, 0.0)
+	var peak := (
+		peak_refresh_rate
+		if is_finite(peak_refresh_rate) and peak_refresh_rate > 0.0 and peak_refresh_rate < _MAX_FPS
+		else 0.0
+	)
 	var paced := paced_cap(cap, refresh_rates)
 	if paced > 0 and (peak <= 0.0 or paced < peak):
 		return float(paced)
@@ -509,12 +515,12 @@ static func _power_cap(
 			# Standard would.
 			return 0
 		GameMode.BATTERY:
-			return battery_mode_fps
+			return maxi(battery_mode_fps, 0)
 	# Only a real true counts. `==` between an int and a bool is a script
 	# error, and in a release export a failed call quietly returns null.
 	var saver_on: bool = power_saver is bool and power_saver
 	if saver_on or power_source == PowerSource.BATTERY:
-		return battery_fps
+		return maxi(battery_fps, 0)
 	return 0
 
 
@@ -598,7 +604,12 @@ func _read_refresh_rates() -> bool:
 	var rates := PackedFloat32Array()
 	var peak := 0.0
 	for rate in _backend.get_refresh_rates():
-		if is_finite(rate) and rate > 0.0 and DevicePowerBackend.merge_refresh_rate(rates, rate):
+		if (
+			is_finite(rate)
+			and rate > 0.0
+			and rate < _MAX_FPS
+			and DevicePowerBackend.merge_refresh_rate(rates, rate)
+		):
 			peak = maxf(peak, rate)
 	if _same_refresh_rates(rates, _refresh_rates):
 		return false

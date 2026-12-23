@@ -208,6 +208,23 @@ func test_freeing_the_facade_releases_the_native_object() -> void:
 	backend.release()
 
 
+func test_reassigning_the_active_native_backend_keeps_it_live() -> void:
+	var fake: RefCounted = Fake.new()
+	fake.power_source = 0
+	fake.power_saver = true
+	var backend := Backend.new(fake, func() -> float: return 60.0)
+	var facade := make_facade()
+	facade.set_backend(backend)
+	facade.set_backend(backend)
+	assert_eq(
+		facade.get_power_source(),
+		Facade.PowerSource.BATTERY,
+		"re-setting the active backend must not drop the native object"
+	)
+	assert_eq(facade.is_power_saver_enabled(), true)
+	facade.free()
+
+
 func test_backend_name_follows_the_os() -> void:
 	var backend := Backend.new(Fake.new(), func() -> float: return -1.0)
 	var expected := "native"

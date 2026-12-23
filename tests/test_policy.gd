@@ -271,6 +271,34 @@ func test_paced_cap_leaves_what_it_cannot_judge() -> void:
 	assert_eq(Facade.paced_cap(0, tablet), 0, "no cap stays no cap")
 	assert_eq(Facade.paced_cap(60, PackedFloat32Array()), 60, "unknown rates")
 	assert_eq(Facade.paced_cap(60, PackedFloat32Array([NAN, -1.0])), 60, "garbage rates")
+	assert_eq(
+		Facade.paced_cap(60, PackedFloat32Array([1.0e30, 3.4e38])),
+		60,
+		"absurd refresh rates do not overflow pacing"
+	)
+	assert_eq(
+		Facade.paced_cap(60, PackedFloat32Array([1.0e30, 90.0])),
+		90,
+		"absurd refresh rates are ignored beside real ones"
+	)
+
+
+func test_negative_power_caps_impose_nothing() -> void:
+	assert_eq(
+		Facade.fps_cap(S.BATTERY, false, M.STANDARD, 120.0, -10, 30),
+		0,
+		"negative battery_fps imposes no cap"
+	)
+	assert_eq(
+		Facade.fps_cap(S.EXTERNAL, true, M.STANDARD, 120.0, -10, 30),
+		0,
+		"negative battery_fps with saver imposes no cap"
+	)
+	assert_eq(
+		Facade.fps_cap(S.EXTERNAL, false, M.BATTERY, 120.0, 60, -10),
+		0,
+		"negative battery_mode_fps imposes no cap"
+	)
 
 
 func test_paced_cap_down_uses_the_rounding_boundary_after_division() -> void:
@@ -325,6 +353,13 @@ func test_frame_rate_vote() -> void:
 	assert_eq(Facade.frame_rate_vote(60, 120.0), 60.0, "a cap votes the cap")
 	assert_eq(Facade.frame_rate_vote(0, 0.0), 0.0, "nothing known, no request")
 	assert_eq(Facade.frame_rate_vote(0, -5.0), 0.0, "a negative peak is unknown")
+	assert_eq(Facade.frame_rate_vote(0, INF), 0.0, "an infinite peak is unknown")
+	assert_eq(Facade.frame_rate_vote(0, -INF), 0.0, "a negative infinite peak is unknown")
+	assert_eq(Facade.frame_rate_vote(0, NAN), 0.0, "a NaN peak is unknown")
+	assert_eq(Facade.frame_rate_vote(0, 1.0e30), 0.0, "an absurd peak is unknown")
+	assert_eq(Facade.frame_rate_vote(60, INF), 60.0, "a cap with an infinite peak votes the cap")
+	assert_eq(Facade.frame_rate_vote(60, NAN), 60.0, "a cap with a NaN peak votes the cap")
+	assert_eq(Facade.frame_rate_vote(60, 1.0e30), 60.0, "a cap with an absurd peak votes the cap")
 	assert_eq(Facade.frame_rate_vote(5000, 120.0), 120.0, "a cap above the peak votes the peak")
 	assert_eq(Facade.frame_rate_vote(144, 120.0), 120.0, "the panel cannot go past its peak")
 	assert_eq(Facade.frame_rate_vote(120, 120.0), 120.0, "a cap at the peak")

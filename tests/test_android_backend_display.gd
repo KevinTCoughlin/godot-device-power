@@ -159,6 +159,17 @@ func test_android_12_and_later_vote_seamless_only() -> void:
 		)
 
 
+func test_garbage_rates_are_not_sent() -> void:
+	for sdk: int in [30, 34]:
+		var surface := FakeAndroid.Surface.new()
+		var voting := _make_voting_backend(sdk, surface)
+		assert_false(voting.vote_frame_rate(NAN), "API %d: NaN" % sdk)
+		assert_false(voting.vote_frame_rate(-1.0), "API %d: negative" % sdk)
+		assert_false(voting.vote_frame_rate(INF), "API %d: infinite" % sdk)
+		assert_false(voting.vote_frame_rate(-INF), "API %d: negative infinite" % sdk)
+		assert_eq(surface.calls, [], "API %d: none reached the surface" % sdk)
+
+
 func test_the_facade_votes_on_android_11() -> void:
 	display.modes = [display.current, FakeAndroid.Mode.new(120.0)]
 	var surface := FakeAndroid.Surface.new()
