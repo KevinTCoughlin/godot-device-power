@@ -9,6 +9,15 @@ extends DevicePowerTestCase
 const Facade := DevicePowerTestCase.FACADE_SCRIPT
 const FakePlugin := preload("res://tests/fake_plugin.gd")
 
+
+# Android's JNISingleton exposes registered Java methods through a separate probe.
+class JavaMethodProbe:
+	extends RefCounted
+
+	func has_java_method(method: StringName) -> bool:
+		return method == &"getApiVersion"
+
+
 var plugin: Object = null
 var backend: DevicePowerAndroidPluginBackend = null
 
@@ -193,15 +202,24 @@ func test_an_incompatible_plugin_is_left_alone() -> void:
 	old.free()
 
 
-func test_a_missing_method_reads_as_unknown() -> void:
-	# A plugin without a method (an older AAR, say) raises a script error in
-	# the call; the backend must turn the resulting null into "unknown".
-	# Three calls fail: getApiVersion in _init and below, getThermalStatus.
-	expect_errors(3)
+func test_java_method_probe_is_used_for_android_singletons() -> void:
+	var singleton := JavaMethodProbe.new()
+	assert_false(singleton.has_method(&"getApiVersion"), "not a GDScript method")
+	# Attach only for discovery: the fake does not implement native call dispatch.
+	var other := DevicePowerAndroidPluginBackend.new(null)
+	other._plugin = singleton
+	assert_true(other._has_plugin_method(&"getApiVersion"), "registered Java method")
+	assert_false(other._has_plugin_method(&"refresh"), "unregistered Java method")
+
+
+func test_missing_plugin_methods_do_not_log_errors() -> void:
+	# A mismatched or older AAR can lack entry points the addon expects.
 	var bare := Object.new()
 	var other := DevicePowerAndroidPluginBackend.new(bare)
 	assert_false(other.is_compatible(), "no getApiVersion")
 	assert_eq(other.get_thermal_status(), -1, "no getThermalStatus")
+	assert_false(other.vote_frame_rate(60.0), "no voteFrameRate")
+	other.request_update()
 	bare.free()
 
 
