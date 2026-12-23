@@ -401,6 +401,10 @@ func test_power_saver_from_profile() -> void:
 		Backend.power_saver_from_profile("quiet", "low-power quiet balanced"),
 		"quiet beside low-power is something else"
 	)
+	assert_null(
+		Backend.power_saver_from_profile("quiet", "quiet low-power\n"),
+		"low-power at the end of a line rules out quiet as saver"
+	)
 	assert_null(Backend.power_saver_from_profile("cool", choices), "cool is not saver")
 	assert_null(Backend.power_saver_from_profile("custom", choices), "custom says nothing")
 	assert_null(Backend.power_saver_from_profile("", ""), "no profile file")

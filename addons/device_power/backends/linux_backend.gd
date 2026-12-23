@@ -173,7 +173,7 @@ static func power_saver_from_profile(profile: String, choices: String) -> Varian
 	if current == "quiet":
 		# power-profiles-daemon and tuned fall back to quiet for Power Saver
 		# only when the firmware offers no low-power profile.
-		if "low-power" in choices.split(" ", false):
+		if "low-power" in choices.strip_edges().split(" ", false):
 			return null
 		return true
 	if _SAVER_OFF_PROFILES.has(current):
