@@ -8,6 +8,20 @@ Before 1.0 the public API may change in a minor release.
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-23
+
+### Fixed
+
+- Sanitize frame-rate votes, filter out-of-range refresh rates, clamp pacing and
+  power caps, and preserve the active backend on reassignment.
+- Handle missing Android plugin methods without script errors and isolate cached
+  refresh rates in the Android fallback backend.
+- Distinguish unknown and offline Linux adapter state, preserve rounded thermal
+  pacing caps after division, match nearby refresh rates independent of
+  reporting order, and withdraw frame-rate votes when detaching the backend.
+- Read complete ZIP listings when verifying packages and harden helper scripts
+  with TLS 1.2 enforcement and temp-dir cleanup traps.
+
 ## [0.5.0] - 2026-12-18
 
 ### Added
@@ -376,7 +390,8 @@ on a charger, 60/90/90 on battery, 60/45/45 at Moderate heat, 30 at Severe;
 live charger and heat changes reach the cap within about half a second, and
 the frame rate vote survives the app going to the background.
 
-[Unreleased]: https://github.com/KevinTCoughlin/godot-device-power/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/KevinTCoughlin/godot-device-power/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/KevinTCoughlin/godot-device-power/releases/tag/v0.5.1
 [0.5.0]: https://github.com/KevinTCoughlin/godot-device-power/releases/tag/v0.5.0
 [0.4.0]: https://github.com/KevinTCoughlin/godot-device-power/releases/tag/v0.4.0
 [0.3.0]: https://github.com/KevinTCoughlin/godot-device-power/releases/tag/v0.3.0

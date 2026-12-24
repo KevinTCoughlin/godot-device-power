@@ -25,7 +25,7 @@ nothing. The web stays unknown.
 - Website: <https://kevintcoughlin.com/godot-device-power/>
 - Repository: <https://github.com/KevinTCoughlin/godot-device-power>
 - License: MIT (see [`LICENSE`](LICENSE))
-- Status: 0.5.0. See [What has been tested](#what-has-been-tested).
+- Status: 0.5.1. See [What has been tested](#what-has-been-tested).
 
 ## Why
 
