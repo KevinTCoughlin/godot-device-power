@@ -157,6 +157,20 @@ func test_the_round_down_cap_follows_hysteresis() -> void:
 	assert_eq(power.recommended_fps_cap(90.0), 0, "released after it")
 
 
+func test_rereading_the_same_backend_preserves_the_cooldown() -> void:
+	_heat(T.SEVERE, 0.0)
+	_heat(T.NONE, 10.0)
+	now = 25.0
+	power.set_backend(mock)
+	assert_eq(power.recommended_fps_cap(120.0), 30, "the cap survives a same-backend reread")
+	now = 39.0
+	power._process(0.0)
+	assert_eq(power.get_thermal_back_off(), B.SEVERE, "held until the original deadline")
+	now = 40.0
+	power._process(0.0)
+	assert_eq(power.get_thermal_back_off(), B.NONE, "released at the original deadline")
+
+
 func test_a_new_backend_starts_cool() -> void:
 	_heat(T.SEVERE, 0.0)
 	var cool := DevicePowerMockBackend.new()
