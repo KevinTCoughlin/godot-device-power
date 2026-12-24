@@ -51,8 +51,19 @@ done
 if [[ -z "${SOURCE_DATE_EPOCH:-}" ]]; then
 	SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
 fi
+if [[ ! "${SOURCE_DATE_EPOCH}" =~ ^[0-9]+$ ]]; then
+	echo "SOURCE_DATE_EPOCH must be seconds since the epoch: ${SOURCE_DATE_EPOCH}" >&2
+	exit 2
+fi
 export SOURCE_DATE_EPOCH
 export TZ=UTC
+
+# GNU date accepts -d "@epoch"; BSD/macOS date accepts -r epoch.
+# POSIX touch -t YYYYMMDDHHMM.SS works on both GNU and BSD touch.
+touch_stamp="$(
+	date -u -d "@${SOURCE_DATE_EPOCH}" '+%Y%m%d%H%M.%S' 2>/dev/null \
+		|| date -u -r "${SOURCE_DATE_EPOCH}" '+%Y%m%d%H%M.%S'
+)"
 
 name="godot-device-power-${version}"
 rm -rf dist
@@ -66,7 +77,7 @@ cp README.md CHANGELOG.md dist/store/addons/device_power/
 find dist/store -mindepth 1 -name '.*' -prune -exec rm -rf {} +
 
 stamp() {
-	find "$1" -exec touch -h -d "@${SOURCE_DATE_EPOCH}" {} +
+	find "$1" -exec touch -h -t "$touch_stamp" {} +
 }
 stamp "dist/${name}"
 stamp dist/store

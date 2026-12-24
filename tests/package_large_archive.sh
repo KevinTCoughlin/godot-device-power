@@ -24,5 +24,16 @@ for ((i = 0; i < 1024; i++)); do
 done
 
 SOURCE_DATE_EPOCH=1700000000 bash scripts/package.sh >/dev/null
+python3 - dist/godot-device-power-1.2.3.zip dist/godot-device-power-1.2.3-asset-store.zip <<'PY'
+import sys
+import zipfile
+
+expected = (2023, 11, 14, 22, 13, 20)
+for path in sys.argv[1:]:
+    with zipfile.ZipFile(path) as archive:
+        for info in archive.infolist():
+            if info.date_time != expected:
+                raise SystemExit(f"{path}: {info.filename} had timestamp {info.date_time}, expected {expected}")
+PY
 cd dist
 sha256sum -c -- *.zip.sha256
