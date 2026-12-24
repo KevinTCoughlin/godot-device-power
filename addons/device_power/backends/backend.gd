@@ -86,6 +86,8 @@ func get_refresh_rates() -> PackedFloat32Array:
 ## alternative rates, so exact equality is not enough. Returns whether the
 ## rate was added.
 static func merge_refresh_rate(rates: PackedFloat32Array, rate: float) -> bool:
+	# A finite positive double can overflow to infinity or underflow to zero in storage.
+	rate = PackedFloat32Array([rate])[0]
 	if not is_finite(rate) or rate <= 0.0:
 		return false
 	for known in rates:

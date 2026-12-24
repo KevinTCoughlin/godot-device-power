@@ -85,7 +85,7 @@ func test_out_of_range_values_read_as_unknown() -> void:
 
 
 func test_refresh_rates_drop_garbage_and_accept_other_array_types() -> void:
-	plugin.refresh_rates = PackedFloat64Array([90.0, NAN, -1.0, 0.0])
+	plugin.refresh_rates = PackedFloat64Array([90.0, 1.0e100, 1.0e-100, NAN, -1.0, 0.0])
 	assert_eq(backend.get_refresh_rates(), PackedFloat32Array([90.0]), "float64 array")
 	plugin.refresh_rates = [60, "x", null, 120.0]
 	assert_eq(backend.get_refresh_rates(), PackedFloat32Array([60.0, 120.0]), "a plain array")
