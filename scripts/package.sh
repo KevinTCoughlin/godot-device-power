@@ -65,6 +65,9 @@ touch_stamp="$(
 		|| date -u -r "${SOURCE_DATE_EPOCH}" '+%Y%m%d%H%M.%S'
 )"
 
+# ZIP stores Unix permission bits. Use consistent modes for staged files
+# and directories regardless of the caller's umask.
+umask 022
 name="godot-device-power-${version}"
 rm -rf dist
 mkdir -p "dist/${name}/addons" dist/store/addons

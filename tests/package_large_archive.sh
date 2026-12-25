@@ -23,7 +23,17 @@ for ((i = 0; i < 1024; i++)); do
 	: >"addons/device_power/fixtures/${padding}-${i}"
 done
 
-SOURCE_DATE_EPOCH=1700000000 bash scripts/package.sh >/dev/null
+(umask 022; SOURCE_DATE_EPOCH=1700000000 bash scripts/package.sh >/dev/null)
+mkdir baseline
+cp dist/*.zip baseline/
+(umask 077; SOURCE_DATE_EPOCH=1700000000 bash scripts/package.sh >/dev/null)
+for archive in baseline/*.zip; do
+	if ! cmp -s "$archive" "dist/${archive##*/}"; then
+		echo "${archive##*/} changed when built with a different umask" >&2
+		exit 1
+	fi
+done
+
 python3 - dist/godot-device-power-1.2.3.zip dist/godot-device-power-1.2.3-asset-store.zip <<'PY'
 import sys
 import zipfile
