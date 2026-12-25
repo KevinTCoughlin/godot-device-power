@@ -62,6 +62,22 @@ the Android plugin against `org.godotengine:godot:4.7.2.stable`, the oldest
 supported engine, from Maven Central. It is not part of
 `scripts/check.sh check`, and a failure there does not fail the workflow.
 
+Godot 4.9 is not supported yet. `.github/workflows/godot-49-trial.yml` is a
+manual Linux trial (`workflow_dispatch`, default `4.9-dev1`). It does not
+run on pull requests and is not a required check. To repeat it locally:
+
+```bash
+./scripts/install_godot.sh 4.9-dev1 /tmp/godot-4.9-dev1
+export GODOT=/tmp/godot-4.9-dev1
+./scripts/run_tests.sh
+./scripts/check.sh editor
+./scripts/build_native.sh
+./scripts/smoke_native.sh
+./scripts/run_tests.sh
+./scripts/check.sh editor
+./scripts/check_gdextension_reload.sh
+```
+
 - **gdlint** reads `gdlintrc`; its deviations from the gdtoolkit defaults are
   explained there.
 - **Android lint** treats warnings as errors (`android-plugin/plugin/build.gradle.kts`),

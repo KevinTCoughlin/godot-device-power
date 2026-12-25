@@ -98,6 +98,21 @@ The per-release notes (beta 2 to RC 1: template versions, APK byte counts,
 what changed under `platform/android`) are in
 [#3](https://github.com/KevinTCoughlin/godot-device-power/issues/3).
 
+### Godot 4.9
+
+Godot 4.9 is not a supported engine yet. Required CI stays on 4.7.2 and 4.8,
+and the GDExtension is still built with `api_version=4.7`. A separate
+Linux-only workflow, **Godot 4.9 trial**, can be started by hand
+(`workflow_dispatch`) against `4.9-dev1` from
+[godotengine/godot-builds](https://github.com/godotengine/godot-builds/releases/tag/4.9-dev1).
+It checks the editor zip against that release's `SHA512-SUMS.txt`, reuses
+the Linux GDScript, editor-load, native build and smoke scripts, then opens
+the editor headlessly, reloads the GDExtension and quits. That last step
+covers the early-init fix in
+[godotengine/godot#125122](https://github.com/godotengine/godot/pull/125122)
+([godot-cpp#2084](https://github.com/godotengine/godot-cpp/issues/2084)).
+The trial is not a required check and does not run on pull requests.
+
 ## Installation
 
 ### From a release archive

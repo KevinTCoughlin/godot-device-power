@@ -8,6 +8,16 @@ Before 1.0 the public API may change in a minor release.
 
 ## [Unreleased]
 
+### Added
+
+- A manual, Linux-only GitHub Actions trial against Godot 4.9-dev1. It is
+  started with `workflow_dispatch`, does not run on pull requests, and does
+  not change the required 4.7.2 and 4.8 CI pins. The editor is taken from
+  `godotengine/godot-builds` and checked against that release's
+  `SHA512-SUMS.txt`. The job reuses the existing Linux test scripts and adds
+  a headless editor open, GDExtension reload and quit check for the early-init
+  fix in Godot PR #125122.
+
 ## [0.5.1] - 2026-12-23
 
 ### Fixed
