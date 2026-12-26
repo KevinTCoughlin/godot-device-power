@@ -28,6 +28,14 @@ func test_set_backend_reads_and_emits_once() -> void:
 	assert_eq(changes - before, 1, "set_backend emits once")
 	assert_eq(fresh.get_backend_name(), "mock")
 	assert_eq(fresh.get_peak_refresh_rate(), 120.0, "the peak")
+
+	var replacement := DevicePowerMockBackend.new()
+	replacement.refresh_rates = PackedFloat32Array([60.0, 119.75])
+	fresh.set_backend(replacement)
+	assert_eq(changes - before, 2, "replacing the backend emits once more")
+	assert_eq(fresh.get_refresh_rates(), replacement.refresh_rates, "rates from the new backend")
+	assert_eq(fresh.get_peak_refresh_rate(), 119.75, "peak from the new backend")
+	assert_eq(replacement.votes, [119.75] as Array[float], "vote uses the new peak")
 	fresh.free()
 
 

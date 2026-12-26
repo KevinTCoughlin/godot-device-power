@@ -221,6 +221,9 @@ func set_backend(backend: DevicePowerBackend) -> void:
 		_backend.changed.connect(_on_backend_changed)
 		_back_off = ThermalBackOff.NONE
 		_cooling_since = -1.0
+		# Only treat nearby rates as jitter when they come from the same backend.
+		_refresh_rates.clear()
+		_peak_refresh_rate = 0.0
 	_voted = -1.0
 	_read(true)
 	# Emit before the vote, so a handler that applies the cap to
