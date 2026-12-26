@@ -227,6 +227,35 @@ func test_vote_frame_rate_off_withdraws_a_vote_that_reported_failure() -> void:
 	assert_eq(mock.votes[-1], 40.0, "tried")
 	power.vote_frame_rate = false
 	assert_eq(mock.votes[-1], 0.0, "withdrawn anyway")
+	var after_disable := mock.votes.size()
+	power._process(0.0)
+	power._process(0.0)
+	assert_eq(mock.votes.size(), after_disable, "failed withdrawal is not retried every frame")
+	mock.vote_ok = true
+	power.refresh()
+	assert_eq(mock.votes.size(), after_disable + 1, "a poll retries the failed withdrawal")
+	assert_eq(mock.votes[-1], 0.0, "poll retried the zero-rate withdrawal")
+	power.refresh()
+	power._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	assert_eq(mock.votes.size(), after_disable + 1, "stops retrying once the withdrawal succeeds")
+
+	# Also verify resume retries a failed withdrawal when no poll happened first.
+	Engine.max_fps = 0
+	var backend := DevicePowerMockBackend.new()
+	backend.refresh_rates = PackedFloat32Array([120.0])
+	var facade := make_facade()
+	facade.set_backend(backend)
+	backend.vote_ok = false
+	facade.vote_frame_rate = false
+	assert_eq(backend.votes, [120.0, 0.0] as Array[float], "initial withdrawal failed")
+	backend.vote_ok = true
+	facade._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	assert_eq(
+		backend.votes, [120.0, 0.0, 0.0] as Array[float], "resume retries the failed withdrawal"
+	)
+	facade.set_backend(DevicePowerNullBackend.new())
+	assert_eq(backend.votes.size(), 3, "detach does not repeat a confirmed withdrawal")
+	facade.free()
 
 
 func test_vote_frame_rate_off_before_any_vote_sends_nothing() -> void:
