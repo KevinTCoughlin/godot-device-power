@@ -316,7 +316,26 @@ static func _read_supplies(root: String) -> Variant:
 				supply["unreadable"] = true
 			supply[field] = value if value is String else ""
 		supplies[name] = supply
+	# Symlinks whose target cannot be stat'd (such as a blocked /sys/devices
+	# parent) land in get_files() instead of get_directories().
+	for name in dir.get_files():
+		if name.begins_with(".") or not dir.is_link(name):
+			continue
+		if _symlink_target_blocked(root.path_join(name)):
+			supplies[name] = {"unreadable": true}
 	return supplies
+
+
+## Whether a symlink entry in [code]power_supply[/code] failed to resolve for
+## a reason other than being absent or pointing at a regular file.
+static func _symlink_target_blocked(path: String) -> bool:
+	if FileAccess.file_exists(path):
+		return false
+	var probe := FileAccess.open(path, FileAccess.READ)
+	if probe != null:
+		probe.close()
+		return false
+	return FileAccess.get_open_error() != ERR_FILE_NOT_FOUND
 
 
 ## Whether [param root] failed to open for a reason other than being absent
