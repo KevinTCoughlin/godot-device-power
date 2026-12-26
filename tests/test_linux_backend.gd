@@ -451,6 +451,31 @@ func test_the_platform_profile_on_disk_is_the_battery_saver() -> void:
 	_delete_tree(base)
 
 
+func test_only_quiet_depends_on_readable_profile_choices() -> void:
+	if _no_posix_fixtures():
+		return
+	var base := _make_tree()
+	var acpi := base.path_join("acpi")
+	var profile := acpi.path_join("platform_profile")
+	var choices := acpi.path_join("platform_profile_choices")
+	_write(profile, "balanced\n")
+	_write(choices, "low-power quiet balanced\n")
+	var backend: DevicePowerLinuxBackend = Backend.new(base.path_join("ps"), Callable(), acpi)
+	assert_eq(backend.is_power_saver_enabled(), false, "balanced before read failure")
+	FileAccess.set_unix_permissions(choices, 0)
+	if FileAccess.open(choices, FileAccess.READ) == null:
+		_write(profile, "low-power\n")
+		assert_eq(backend.is_power_saver_enabled(), true, "low-power does not need choices")
+		_write(profile, "quiet\n")
+		assert_eq(backend.is_power_saver_enabled(), true, "quiet keeps the last good reading")
+		_write(profile, "balanced\n")
+		assert_eq(backend.is_power_saver_enabled(), false, "balanced does not need choices")
+		FileAccess.set_unix_permissions(choices, _READABLE)
+	else:
+		print("  skip: this user can read a mode-000 file")
+	_delete_tree(base)
+
+
 func test_a_zero_length_special_file_is_still_read() -> void:
 	if _no_posix_fixtures():
 		return
