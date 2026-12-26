@@ -328,14 +328,14 @@ static func _read_value(path: String) -> String:
 	return value if value is String else ""
 
 
-## [method _read_value], but [code]null[/code] when the file exists and could
-## not be opened or read. A missing file is an empty string: no such field.
+## [method _read_value], but [code]null[/code] when the file could not be
+## opened or read for a reason other than being absent (such as an unreadable
+## file or an unsearchable parent directory). A missing file is an empty
+## string: no such field.
 static func _read_file(path: String) -> Variant:
-	if not FileAccess.file_exists(path):
-		return ""
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
-		return null
+		return "" if FileAccess.get_open_error() == ERR_FILE_NOT_FOUND else null
 	var bytes := PackedByteArray()
 	while bytes.size() < _VALUE_MAX_BYTES:
 		var next := file.get_8()
