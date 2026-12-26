@@ -34,7 +34,28 @@ for archive in baseline/*.zip; do
 	fi
 done
 
+# Simulate source trees checked out or built under umask 002 (group-writable)
+# and umask 077 (owner-only): cp -a must not leak those modes into the ZIPs.
+chmod -R u=rwX,g=rwX,o=rX addons/device_power README.md LICENSE CHANGELOG.md
+SOURCE_DATE_EPOCH=1700000000 bash scripts/package.sh >/dev/null
+for archive in baseline/*.zip; do
+	if ! cmp -s "$archive" "dist/${archive##*/}"; then
+		echo "${archive##*/} changed when source files had umask 002 permissions" >&2
+		exit 1
+	fi
+done
+
+chmod -R u=rwX,go= addons/device_power README.md LICENSE CHANGELOG.md
+(umask 077; SOURCE_DATE_EPOCH=1700000000 bash scripts/package.sh >/dev/null)
+for archive in baseline/*.zip; do
+	if ! cmp -s "$archive" "dist/${archive##*/}"; then
+		echo "${archive##*/} changed when source files had umask 077 permissions" >&2
+		exit 1
+	fi
+done
+
 python3 - dist/godot-device-power-1.2.3.zip dist/godot-device-power-1.2.3-asset-store.zip <<'PY'
+import stat
 import sys
 import zipfile
 
@@ -44,6 +65,12 @@ for path in sys.argv[1:]:
         for info in archive.infolist():
             if info.date_time != expected:
                 raise SystemExit(f"{path}: {info.filename} had timestamp {info.date_time}, expected {expected}")
+            mode = stat.S_IMODE(info.external_attr >> 16)
+            expected_mode = 0o755 if info.is_dir() else 0o644
+            if mode != expected_mode:
+                raise SystemExit(
+                    f"{path}: {info.filename} had mode {oct(mode)}, expected {oct(expected_mode)}"
+                )
 PY
 cd dist
 sha256sum -c -- *.zip.sha256

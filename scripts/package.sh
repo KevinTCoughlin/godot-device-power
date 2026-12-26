@@ -79,7 +79,11 @@ cp README.md CHANGELOG.md dist/store/addons/device_power/
 # The Asset Library archive keeps the addon folder, not dotfiles.
 find dist/store -mindepth 1 -name '.*' -prune -exec rm -rf {} +
 
+# ZIP stores Unix permission bits. Normalize staged directory and file modes
+# so the archives are identical regardless of checkout or build umask.
 stamp() {
+	find "$1" -type d -exec chmod 0755 {} +
+	find "$1" -type f -exec chmod u=rwX,go=rX {} +
 	find "$1" -exec touch -h -t "$touch_stamp" {} +
 }
 stamp "dist/${name}"
