@@ -160,6 +160,8 @@ var _refresh_rates := PackedFloat32Array()
 var _voted: float = -1.0
 ## The last rate tried, so a failed vote is retried on polls, not every frame.
 var _tried: float = -1.0
+## A positive request may still be in force until a zero vote succeeds.
+var _vote_needs_withdrawal := false
 var _vote_logged := false
 ## Returns the time in seconds; tests replace it with a fake clock.
 var _clock: Callable = _ticks_seconds
@@ -244,6 +246,7 @@ func _detach_backend() -> void:
 	# While the backend is still referenced, so its script can run.
 	_backend.release()
 	_backend = null
+	_vote_needs_withdrawal = false
 
 
 ## Reads the backend now; emits [signal changed] if anything differs.
@@ -652,6 +655,8 @@ func _vote() -> void:
 	# rate and applies it when the surface is created or changed. So nothing is
 	# known to be in force, and a return to the old rate must be sent again.
 	_voted = rate if ok else -1.0
+	if rate > 0.0 or ok:
+		_vote_needs_withdrawal = rate > 0.0
 	# Logged once. Backends that cannot vote never reach here.
 	if not _vote_logged:
 		_vote_logged = true
@@ -663,16 +668,14 @@ func _vote() -> void:
 		)
 
 
-## Hands the display back to the platform. Only a rate that was tried is
-## withdrawn: the Android plugin keeps a requested rate and applies it when the
-## surface appears, so a vote that reported failure can still be in force.
+## Hands the display back to the platform if a positive vote may still be
+## in force. A zero vote that failed does not confirm it was withdrawn.
 func _withdraw_vote() -> void:
-	var requested := _voted > 0.0 or _tried > 0.0
 	_voted = -1.0
 	_tried = -1.0
-	if not requested or not _backend or not _backend.can_vote_frame_rate():
+	if not _vote_needs_withdrawal or not _backend or not _backend.can_vote_frame_rate():
 		return
-	_backend.vote_frame_rate(0.0)
+	_vote_needs_withdrawal = not _backend.vote_frame_rate(0.0)
 
 
 func _on_backend_changed() -> void:
