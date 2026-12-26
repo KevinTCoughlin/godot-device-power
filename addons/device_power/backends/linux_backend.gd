@@ -156,8 +156,13 @@ func get_power_source() -> int:
 
 func is_power_saver_enabled() -> Variant:
 	var profile: Variant = _read_file(_profile_dir.path_join("platform_profile"))
-	var choices: Variant = _read_file(_profile_dir.path_join("platform_profile_choices"))
-	if profile != null and choices != null:
+	if profile == null:
+		return _power_saver
+	# Only quiet needs the list to tell whether it means Power Saver.
+	var choices: Variant = ""
+	if profile == "quiet":
+		choices = _read_file(_profile_dir.path_join("platform_profile_choices"))
+	if choices != null:
 		_power_saver = power_saver_from_profile(profile, choices)
 	return _power_saver
 
