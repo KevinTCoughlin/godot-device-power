@@ -9,6 +9,17 @@ extends "res://tests/android_backend_case.gd"
 ## render surface.
 
 
+## Backend that reads [member slot] in [method _ok], simulating
+## [method JavaClassWrapper.get_exception] across consecutive Java calls.
+class ExceptionBackend:
+	extends DevicePowerAndroidBackend
+
+	var slot: FakeAndroid.ExceptionSlot = null
+
+	func _ok() -> bool:
+		return slot == null or not slot.active
+
+
 func test_refresh_rates_need_api_30() -> void:
 	display.modes = [display.current, FakeAndroid.Mode.new(120.0)]
 	assert_eq(_make_backend(29).get_refresh_rates(), PackedFloat32Array(), "API 29")
@@ -191,3 +202,54 @@ func test_the_facade_does_not_vote_below_android_11() -> void:
 	power.refresh()
 	power.vote_frame_rate = false
 	assert_eq(surface.calls, [], "nothing asked of a platform without the call")
+
+
+func test_a_thrown_java_exception_is_checked_before_the_next_call() -> void:
+	var slot := FakeAndroid.ExceptionSlot.new()
+	var checked := ExceptionBackend.new(runtime)
+	checked._sdk = 34
+	checked._filter = RefCounted.new()
+	checked.slot = slot
+
+	var sixty := FakeAndroid.Mode.new(60.0)
+	var one_twenty := FakeAndroid.Mode.new(120.0)
+	for target: Object in [display, sixty, one_twenty]:
+		target.exception_slot = slot
+	display.current = sixty
+	display.modes = [sixty, one_twenty]
+	assert_eq(checked.get_refresh_rates(), _rates([60.0, 120.0]), "initial good read")
+
+	# If getPhysicalWidth() throws (returning 0) and getPhysicalHeight() clears
+	# the exception, a batched _ok() check would miss it and wipe the cache.
+	sixty.throw_methods = {"getPhysicalWidth": true}
+	assert_eq(
+		checked.get_refresh_rates(),
+		_rates([60.0, 120.0]),
+		"current.getPhysicalWidth() exception keeps the cached list"
+	)
+	sixty.throw_methods = {}
+
+	# Same inside the mode loop: an exception on width or height must not be
+	# masked by the following getter and silently drop the 120 Hz mode.
+	for method_name: String in ["getPhysicalWidth", "getPhysicalHeight"]:
+		one_twenty.throw_methods = {method_name: true}
+		assert_eq(
+			checked.get_refresh_rates(),
+			_rates([60.0, 120.0]),
+			"mode.%s() exception keeps the cached list" % method_name
+		)
+	one_twenty.throw_methods = {}
+
+	# An exception in display.getMode() must stop before calling getSupportedModes().
+	var reads_before := display.supported_modes_reads
+	display.throw_methods = {"getMode": true}
+	assert_eq(
+		checked.get_refresh_rates(),
+		_rates([60.0, 120.0]),
+		"display.getMode() exception keeps the cached list"
+	)
+	assert_eq(
+		display.supported_modes_reads,
+		reads_before,
+		"getSupportedModes() is not called after getMode() throws"
+	)

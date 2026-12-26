@@ -101,18 +101,39 @@ class Activity:
 		return display
 
 
+## Single-slot exception state matching [method JavaClassWrapper.get_exception]:
+## each Java call overwrites the slot with whether that call threw.
+class ExceptionSlot:
+	extends RefCounted
+
+	var active := false
+
+	func record(threw: bool) -> void:
+		active = threw
+
+
 ## A [code]Display[/code]: its current mode and every mode it supports.
 class Display:
 	extends RefCounted
 
 	var current: Object = null
 	var modes: Variant = []
+	var exception_slot: ExceptionSlot = null
+	var throw_methods: Dictionary = {}
+	var supported_modes_reads: int = 0
 
 	func getMode() -> Object:
-		return current
+		var threw := throw_methods.has("getMode")
+		if exception_slot != null:
+			exception_slot.record(threw)
+		return null if threw else current
 
 	func getSupportedModes() -> Variant:
-		return modes
+		supported_modes_reads += 1
+		var threw := throw_methods.has("getSupportedModes")
+		if exception_slot != null:
+			exception_slot.record(threw)
+		return null if threw else modes
 
 
 ## A [code]Display.Mode[/code].
@@ -124,6 +145,8 @@ class Mode:
 	var rate: Variant = 60.0
 	## [code]getAlternativeRefreshRates()[/code] (API 31+).
 	var alternatives: Variant = []
+	var exception_slot: ExceptionSlot = null
+	var throw_methods: Dictionary = {}
 
 	func _init(
 		mode_rate: Variant = 60.0, mode_width: Variant = 1080, mode_height: Variant = 2400
@@ -133,16 +156,28 @@ class Mode:
 		height = mode_height
 
 	func getPhysicalWidth() -> Variant:
-		return width
+		var threw := throw_methods.has("getPhysicalWidth")
+		if exception_slot != null:
+			exception_slot.record(threw)
+		return 0 if threw else width
 
 	func getPhysicalHeight() -> Variant:
-		return height
+		var threw := throw_methods.has("getPhysicalHeight")
+		if exception_slot != null:
+			exception_slot.record(threw)
+		return 0 if threw else height
 
 	func getRefreshRate() -> Variant:
-		return rate
+		var threw := throw_methods.has("getRefreshRate")
+		if exception_slot != null:
+			exception_slot.record(threw)
+		return 0.0 if threw else rate
 
 	func getAlternativeRefreshRates() -> Variant:
-		return alternatives
+		var threw := throw_methods.has("getAlternativeRefreshRates")
+		if exception_slot != null:
+			exception_slot.record(threw)
+		return null if threw else alternatives
 
 
 ## Godot's render [code]Surface[/code]: records each frame-rate vote.
