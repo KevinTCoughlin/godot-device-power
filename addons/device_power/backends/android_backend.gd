@@ -174,12 +174,16 @@ func get_refresh_rates() -> PackedFloat32Array:
 	if not _ok() or not display:
 		return _refresh_rates.duplicate()
 	var current = display.getMode()
+	if not _ok() or not current:
+		return _refresh_rates.duplicate()
 	var modes = display.getSupportedModes()
-	if not _ok() or not current or modes == null:
+	if not _ok() or modes == null:
 		return _refresh_rates.duplicate()
 	var width = current.getPhysicalWidth()
+	if not _ok() or width == null:
+		return _refresh_rates.duplicate()
 	var height = current.getPhysicalHeight()
-	if not _ok() or width == null or height == null:
+	if not _ok() or height == null:
 		return _refresh_rates.duplicate()
 	var rates := PackedFloat32Array()
 	# The current mode first, as the plugin does: the panel can run it even
@@ -191,9 +195,13 @@ func get_refresh_rates() -> PackedFloat32Array:
 		if mode == null:
 			continue
 		var w = mode.getPhysicalWidth()
+		if not _ok() or w == null:
+			return _refresh_rates.duplicate()
 		var h = mode.getPhysicalHeight()
+		if not _ok() or h == null:
+			return _refresh_rates.duplicate()
 		var r = mode.getRefreshRate()
-		if not _ok() or w == null or h == null or r == null:
+		if not _ok() or r == null:
 			return _refresh_rates.duplicate()
 		if int(w) != int(width) or int(h) != int(height):
 			continue
@@ -252,7 +260,10 @@ func _surface() -> Object:
 	if not _ok() or not holder:
 		return null
 	var surface = holder.getSurface()
-	if not _ok() or not surface or not surface.isValid():
+	if not _ok() or not surface:
+		return null
+	var valid = surface.isValid()
+	if not _ok() or not valid:
 		return null
 	return surface
 
