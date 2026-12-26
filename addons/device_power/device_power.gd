@@ -183,7 +183,7 @@ func _process(delta: float) -> void:
 		return
 	if _cooling_since >= 0.0 and _update_back_off():
 		changed.emit()
-	if _vote_target() != _tried:
+	if vote_frame_rate and _vote_target() != _tried:
 		# The game changed its cap (a menu, a demo): follow it now, not on the
 		# next poll. Reading the cap every frame costs nothing.
 		_vote()
@@ -643,7 +643,10 @@ func _vote_target() -> float:
 
 
 func _vote() -> void:
-	if not vote_frame_rate or not _backend or not _backend.can_vote_frame_rate():
+	if not _backend or not _backend.can_vote_frame_rate():
+		return
+	if not vote_frame_rate:
+		_withdraw_vote()
 		return
 	var rate := _vote_target()
 	if rate == _voted:
