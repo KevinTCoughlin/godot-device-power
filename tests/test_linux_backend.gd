@@ -385,6 +385,42 @@ func test_a_failed_read_keeps_the_last_power_source() -> void:
 	_delete_tree(base)
 
 
+func test_an_unsearchable_directory_keeps_the_last_reading() -> void:
+	if _no_posix_fixtures():
+		return
+	var base := _make_tree()
+	var bat_dir := base.path_join("real").path_join("BAT1")
+	var acpi := base.path_join("acpi")
+	_write(acpi.path_join("platform_profile"), "low-power\n")
+	FileAccess.set_unix_permissions(bat_dir, 0)
+	if FileAccess.open(bat_dir.path_join("status"), FileAccess.READ) != null:
+		# Root traverses any directory, so there is no failure to simulate.
+		print("  skip: this user can read through a mode-000 directory")
+		FileAccess.set_unix_permissions(bat_dir, _LISTABLE)
+		_delete_tree(base)
+		return
+	FileAccess.set_unix_permissions(bat_dir, _LISTABLE)
+	var backend: DevicePowerLinuxBackend = Backend.new(
+		base.path_join("ps"), func() -> float: return 60.0, acpi
+	)
+	assert_eq(backend.get_power_source(), 0, "on battery")
+	assert_eq(backend.is_power_saver_enabled(), true, "low-power")
+	for perms: int in [0, _READABLE]:
+		FileAccess.set_unix_permissions(bat_dir, perms)
+		assert_eq(
+			backend.get_power_source(), 0, "unsearchable supply dir (%d) keeps battery" % perms
+		)
+		FileAccess.set_unix_permissions(bat_dir, _LISTABLE)
+		FileAccess.set_unix_permissions(acpi, perms)
+		assert_eq(
+			backend.is_power_saver_enabled(),
+			true,
+			"unsearchable profile dir (%d) keeps saver" % perms
+		)
+		FileAccess.set_unix_permissions(acpi, _LISTABLE)
+	_delete_tree(base)
+
+
 func test_power_saver_from_profile() -> void:
 	var choices := "low-power balanced performance"
 	assert_eq(Backend.power_saver_from_profile("low-power\n", choices), true, "low-power")
