@@ -396,3 +396,20 @@ func test_replacing_the_backend_disconnects_the_old_one() -> void:
 	first.push_change()
 	assert_eq(changes - before, 0, "the old backend is no longer heard")
 	facade.free()
+
+	for accepted: bool in [false, true]:
+		var backend := DevicePowerMockBackend.new()
+		backend.refresh_rates = PackedFloat32Array([120.0])
+		facade = make_facade()
+		facade.set_backend(backend)
+		backend.vote_ok = accepted
+		backend.refresh_rates.clear()
+		facade.refresh()
+		assert_eq(backend.votes, [120.0, 0.0] as Array[float], "zero-rate vote attempted")
+		backend.vote_ok = true
+		facade.set_backend(DevicePowerNullBackend.new())
+		if accepted:
+			assert_eq(backend.votes.size(), 2, "do not repeat a successful withdrawal")
+		else:
+			assert_eq(backend.votes, [120.0, 0.0, 0.0] as Array[float], "retry before release")
+		facade.free()
