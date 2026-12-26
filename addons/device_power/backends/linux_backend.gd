@@ -289,14 +289,21 @@ static func is_peripheral(supply_name: String, supply: Dictionary) -> bool:
 
 
 ## Every supply under [param root], or [code]null[/code] when [param root]
-## exists but cannot be listed. A missing [param root] is no supplies.
+## cannot be opened or listed for a reason other than being absent (such as an
+## unreadable directory or an unsearchable parent). A missing [param root] is
+## no supplies.
 static func _read_supplies(root: String) -> Variant:
 	# open() on a missing directory returns null and does not log. The
 	# static get_directories_at() logs an error, which a release build would
 	# surface on a machine with no power_supply class.
 	var dir := DirAccess.open(root)
 	if dir == null:
-		return null if DirAccess.dir_exists_absolute(root) else {}
+		return null if _root_open_failed(root) else {}
+	# open() only checks searchability, so an execute-only directory opens
+	# and get_directories() then returns empty. Confirm listing succeeds.
+	if dir.list_dir_begin() != OK:
+		return null
+	dir.list_dir_end()
 	var supplies := {}
 	for name in dir.get_directories():
 		if name.begins_with("."):
@@ -310,6 +317,18 @@ static func _read_supplies(root: String) -> Variant:
 			supply[field] = value if value is String else ""
 		supplies[name] = supply
 	return supplies
+
+
+## Whether [param root] failed to open for a reason other than being absent
+## (an unreadable directory, a non-directory, or an unsearchable parent).
+static func _root_open_failed(root: String) -> bool:
+	if DirAccess.dir_exists_absolute(root):
+		return true
+	var probe := FileAccess.open(root, FileAccess.READ)
+	if probe != null:
+		probe.close()
+		return true
+	return FileAccess.get_open_error() != ERR_FILE_NOT_FOUND
 
 
 ## The bus of a supply's parent device: the last part of the

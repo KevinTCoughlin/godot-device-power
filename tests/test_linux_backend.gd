@@ -421,6 +421,45 @@ func test_an_unsearchable_directory_keeps_the_last_reading() -> void:
 	_delete_tree(base)
 
 
+func test_an_unreadable_or_blocked_power_supply_root_keeps_the_last_reading() -> void:
+	if _no_posix_fixtures():
+		return
+	var base := _make_tree()
+	var ps := base.path_join("ps")
+	var execute_only := (
+		FileAccess.UNIX_EXECUTE_OWNER
+		| FileAccess.UNIX_EXECUTE_GROUP
+		| FileAccess.UNIX_EXECUTE_OTHER
+	)
+	FileAccess.set_unix_permissions(ps, execute_only)
+	var dir_check := DirAccess.open(ps)
+	var can_list := dir_check != null and dir_check.list_dir_begin() == OK
+	if can_list:
+		dir_check.list_dir_end()
+		# Root lists any directory, so there is no failure to simulate.
+		print("  skip: this user can list a mode-111 directory")
+		FileAccess.set_unix_permissions(ps, _LISTABLE)
+		_delete_tree(base)
+		return
+	FileAccess.set_unix_permissions(ps, _LISTABLE)
+	var backend: DevicePowerLinuxBackend = Backend.new(ps, func() -> float: return 60.0)
+	assert_eq(backend.get_power_source(), 0, "on battery")
+	FileAccess.set_unix_permissions(ps, execute_only)
+	assert_eq(backend.get_power_source(), 0, "execute-only power_supply keeps battery")
+	FileAccess.set_unix_permissions(ps, _LISTABLE)
+	for perms: int in [0, _READABLE]:
+		FileAccess.set_unix_permissions(base, perms)
+		assert_eq(
+			backend.get_power_source(),
+			0,
+			"unsearchable power_supply parent (%d) keeps battery" % perms
+		)
+		FileAccess.set_unix_permissions(base, _LISTABLE)
+	OS.execute("/bin/rm", ["-rf", ps])
+	assert_eq(backend.get_power_source(), -1, "removed power_supply is a real change")
+	_delete_tree(base)
+
+
 func test_power_saver_from_profile() -> void:
 	var choices := "low-power balanced performance"
 	assert_eq(Backend.power_saver_from_profile("low-power\n", choices), true, "low-power")
