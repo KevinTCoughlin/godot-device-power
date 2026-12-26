@@ -494,9 +494,12 @@ func test_only_quiet_depends_on_readable_profile_choices() -> void:
 	var acpi := base.path_join("acpi")
 	var profile := acpi.path_join("platform_profile")
 	var choices := acpi.path_join("platform_profile_choices")
+	var backend: DevicePowerLinuxBackend = Backend.new(base.path_join("ps"), Callable(), acpi)
+	_write(profile, "quiet\n")
+	_write(choices, "quiet " + " ".repeat(120) + "low-power\n")
+	assert_null(backend.is_power_saver_enabled(), "low-power crosses the 128-byte boundary")
 	_write(profile, "balanced\n")
 	_write(choices, "low-power quiet balanced\n")
-	var backend: DevicePowerLinuxBackend = Backend.new(base.path_join("ps"), Callable(), acpi)
 	assert_eq(backend.is_power_saver_enabled(), false, "balanced before read failure")
 	FileAccess.set_unix_permissions(choices, 0)
 	if FileAccess.open(choices, FileAccess.READ) == null:

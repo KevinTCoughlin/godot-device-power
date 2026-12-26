@@ -121,6 +121,8 @@ const _PERIPHERAL_NAME_PREFIXES: Array[String] = [
 ]
 ## sysfs and proc files report a length of 0, so a read must stop on its own.
 const _VALUE_MAX_BYTES := 128
+## Allow a longer list of profile names without changing the scalar read limit.
+const _CHOICES_MAX_BYTES := 4096
 
 var _root: String
 var _profile_dir: String
@@ -161,7 +163,7 @@ func is_power_saver_enabled() -> Variant:
 	# Only quiet needs the list to tell whether it means Power Saver.
 	var choices: Variant = ""
 	if profile == "quiet":
-		choices = _read_file(_profile_dir.path_join("platform_profile_choices"))
+		choices = _read_file(_profile_dir.path_join("platform_profile_choices"), _CHOICES_MAX_BYTES)
 	if choices != null:
 		_power_saver = power_saver_from_profile(profile, choices)
 	return _power_saver
@@ -332,12 +334,12 @@ static func _read_value(path: String) -> String:
 ## opened or read for a reason other than being absent (such as an unreadable
 ## file or an unsearchable parent directory). A missing file is an empty
 ## string: no such field.
-static func _read_file(path: String) -> Variant:
+static func _read_file(path: String, max_bytes: int = _VALUE_MAX_BYTES) -> Variant:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return "" if FileAccess.get_open_error() == ERR_FILE_NOT_FOUND else null
 	var bytes := PackedByteArray()
-	while bytes.size() < _VALUE_MAX_BYTES:
+	while bytes.size() < max_bytes:
 		var next := file.get_8()
 		if file.eof_reached():
 			break
