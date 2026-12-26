@@ -460,6 +460,50 @@ func test_an_unreadable_or_blocked_power_supply_root_keeps_the_last_reading() ->
 	_delete_tree(base)
 
 
+func test_a_blocked_supply_symlink_target_keeps_the_last_reading() -> void:
+	if _no_posix_fixtures():
+		return
+	var base := _make_tree()
+	var real := base.path_join("real")
+	var ps := base.path_join("ps")
+	FileAccess.set_unix_permissions(real, 0)
+	if FileAccess.open(ps.path_join("BAT1").path_join("type"), FileAccess.READ) != null:
+		print("  skip: this user can traverse a mode-000 symlink target parent")
+		FileAccess.set_unix_permissions(real, _LISTABLE)
+		_delete_tree(base)
+		return
+	FileAccess.set_unix_permissions(real, _LISTABLE)
+	# A dangling symlink and a symlink to a regular file are not unreadable supplies.
+	_write(base.path_join("note"), "hello\n")
+	var gone_target := base.path_join("missing")
+	var note_target := base.path_join("note")
+	if (
+		OS.execute("/bin/ln", ["-s", gone_target, ps.path_join("GONE")]) != 0
+		or OS.execute("/bin/ln", ["-s", note_target, ps.path_join("NOTE")]) != 0
+	):
+		fail("could not symlink auxiliary fixture entries")
+	var backend: DevicePowerLinuxBackend = Backend.new(ps, func() -> float: return 60.0)
+	assert_eq(backend.get_power_source(), 0, "on battery beside dangling and file symlinks")
+	for perms: int in [0, _READABLE]:
+		FileAccess.set_unix_permissions(real, perms)
+		assert_eq(
+			backend.get_power_source(), 0, "blocked symlink target (%d) keeps battery" % perms
+		)
+		FileAccess.set_unix_permissions(real, _LISTABLE)
+	# A blocked peripheral symlink still does not count as a failed system read.
+	var periph_dir := base.path_join("periph")
+	var periph_target := periph_dir.path_join("hidpp_battery_0")
+	_write(periph_target.path_join("type"), "Battery\n")
+	_write(periph_target.path_join("status"), "Charging\n")
+	if OS.execute("/bin/ln", ["-s", periph_target, ps.path_join("hidpp_battery_0")]) != 0:
+		fail("could not symlink peripheral")
+	FileAccess.set_unix_permissions(periph_dir, 0)
+	_write(real.path_join("ACAD").path_join("online"), "1\n")
+	assert_eq(backend.get_power_source(), 1, "blocked peripheral symlink does not hide AC")
+	FileAccess.set_unix_permissions(periph_dir, _LISTABLE)
+	_delete_tree(base)
+
+
 func test_power_saver_from_profile() -> void:
 	var choices := "low-power balanced performance"
 	assert_eq(Backend.power_saver_from_profile("low-power\n", choices), true, "low-power")
