@@ -598,6 +598,25 @@ func test_only_quiet_depends_on_readable_profile_choices() -> void:
 	_delete_tree(base)
 
 
+func test_truncated_profile_choices_keep_the_last_reading() -> void:
+	if _no_posix_fixtures():
+		return
+	var base := _make_tree()
+	var acpi := base.path_join("acpi")
+	var profile := acpi.path_join("platform_profile")
+	var choices := acpi.path_join("platform_profile_choices")
+	var backend: DevicePowerLinuxBackend = Backend.new(base.path_join("ps"), Callable(), acpi)
+	_write(profile, "balanced\n")
+	assert_eq(backend.is_power_saver_enabled(), false, "last good reading")
+	_write(profile, "quiet\n")
+	var full := "quiet" + " ".repeat(4090) + "\n"
+	_write(choices, full + "low-power\n")
+	assert_eq(backend.is_power_saver_enabled(), false, "incomplete choices keep the last reading")
+	_write(choices, full)
+	assert_eq(backend.is_power_saver_enabled(), true, "a complete list at the byte limit is valid")
+	_delete_tree(base)
+
+
 func test_a_zero_length_special_file_is_still_read() -> void:
 	if _no_posix_fixtures():
 		return
