@@ -200,11 +200,11 @@ func get_refresh_rates() -> PackedFloat32Array:
 		var h = mode.getPhysicalHeight()
 		if not _ok() or h == null:
 			return _refresh_rates.duplicate()
+		if int(w) != int(width) or int(h) != int(height):
+			continue
 		var r = mode.getRefreshRate()
 		if not _ok() or r == null:
 			return _refresh_rates.duplicate()
-		if int(w) != int(width) or int(h) != int(height):
-			continue
 		if r is float or r is int:
 			merge_refresh_rate(rates, r)
 		# A panel can also run a mode at lower rates it switches to seamlessly.
