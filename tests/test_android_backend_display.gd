@@ -36,6 +36,25 @@ func test_only_modes_at_the_current_resolution_count() -> void:
 	assert_eq(backend.get_refresh_rates(), _rates([60.0, 120.0]))
 
 
+func test_refresh_rate_exceptions_only_matter_at_the_current_resolution() -> void:
+	var slot := FakeAndroid.ExceptionSlot.new()
+	var checked := ExceptionBackend.new(runtime)
+	checked._sdk = 34
+	checked.slot = slot
+	assert_eq(checked.get_refresh_rates(), _rates([60.0]), "initial good read")
+
+	var other := FakeAndroid.Mode.new(90.0, 720, 1600)
+	other.exception_slot = slot
+	other.throw_methods = {"getRefreshRate": true}
+	display.modes = [display.current, FakeAndroid.Mode.new(120.0), other]
+	assert_eq(checked.get_refresh_rates(), _rates([60.0, 120.0]), "ignore the other resolution")
+
+	other.width = 1080
+	other.height = 2400
+	display.modes = [display.current, other]
+	assert_eq(checked.get_refresh_rates(), _rates([60.0, 120.0]), "keep cache on relevant failure")
+
+
 func test_float_dimensions_match_int_ones() -> void:
 	display.modes = [display.current, FakeAndroid.Mode.new(120.0, 1080.0, 2400.0)]
 	assert_eq(backend.get_refresh_rates(), _rates([60.0, 120.0]))
