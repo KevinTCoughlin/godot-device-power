@@ -18,6 +18,11 @@ Before 1.0 the public API may change in a minor release.
   a headless editor open, GDExtension reload and quit check for the early-init
   fix in Godot PR #125122.
 
+### Fixed
+
+- Keep the last known Linux or native refresh rate when a display read fails,
+  so a transient failure does not change the recommended frame cap.
+
 ## [0.5.1] - 2026-12-23
 
 ### Fixed

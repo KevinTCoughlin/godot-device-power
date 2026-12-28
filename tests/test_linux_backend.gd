@@ -221,6 +221,18 @@ func test_the_current_refresh_rate_is_the_only_rate() -> void:
 	assert_eq(garbage.get_refresh_rates(), PackedFloat32Array(), "a string is not a rate")
 
 
+func test_a_failed_display_read_keeps_the_last_refresh_rate() -> void:
+	var current := [90.0]
+	var backend := Backend.new("/tmp/device-power-no-such-root", func() -> float: return current[0])
+	var rates := backend.get_refresh_rates()
+	assert_eq(rates, PackedFloat32Array([90.0]), "initial reading")
+	rates[0] = 144.0
+	current[0] = -1.0
+	assert_eq(backend.get_refresh_rates(), PackedFloat32Array([90.0]), "failed read keeps 90")
+	current[0] = 60.0
+	assert_eq(backend.get_refresh_rates(), PackedFloat32Array([60.0]), "a good read replaces it")
+
+
 func test_a_fixture_tree_is_reread_including_through_symlinks() -> void:
 	if _no_posix_fixtures():
 		return

@@ -29,8 +29,8 @@ extends DevicePowerBackend
 ## extension read it.
 ##
 ## Refresh rate is the current one from [DisplayServer], the same limit as
-## Linux: other modes are invisible, and this addon cannot switch them. The
-## frame-rate vote is not made.
+## Linux: other modes are invisible, and this addon cannot switch them. A
+## failed display read keeps the last known rate. The frame-rate vote is not made.
 
 var _native: Object
 var _read_refresh_rate: Callable
@@ -38,6 +38,7 @@ var _read_refresh_rate: Callable
 var _power_source: int = -1
 var _power_saver: Variant = null
 var _thermal_status: int = -1
+var _refresh_rates := PackedFloat32Array()
 
 
 func _init(native: Object, read_refresh_rate: Callable = Callable()) -> void:
@@ -110,9 +111,9 @@ func get_thermal_status() -> int:
 func get_refresh_rates() -> PackedFloat32Array:
 	var rates := PackedFloat32Array()
 	var rate: Variant = _read_refresh_rate.call()
-	if rate is float or rate is int:
-		merge_refresh_rate(rates, float(rate))
-	return rates
+	if (rate is float or rate is int) and merge_refresh_rate(rates, float(rate)):
+		_refresh_rates = rates
+	return _refresh_rates.duplicate()
 
 
 static func _screen_refresh_rate() -> float:

@@ -125,6 +125,25 @@ func test_bad_native_values_are_unknown() -> void:
 	assert_null(backend.is_power_saver_enabled(), "null stays unknown")
 
 
+func test_a_failed_display_read_does_not_change_the_facade_cap() -> void:
+	var current := [90.0]
+	var fake: RefCounted = Fake.new()
+	fake.power_source = Facade.PowerSource.BATTERY
+	var facade := make_facade()
+	facade.set_backend(Backend.new(fake, func() -> float: return current[0]))
+	assert_eq(facade.recommended_fps_cap(-1.0), 90, "paced to 90 Hz")
+	var before := changes
+	current[0] = -1.0
+	facade.refresh()
+	assert_eq(facade.recommended_fps_cap(-1.0), 90, "no cap change on a failed read")
+	assert_eq(changes, before, "a failed read does not emit")
+	current[0] = 60.0
+	facade.refresh()
+	assert_eq(facade.recommended_fps_cap(-1.0), 60, "paced to the new rate")
+	assert_eq(changes, before + 1, "a new rate emits")
+	facade.free()
+
+
 func test_a_failed_read_keeps_the_last_good_value() -> void:
 	var fake: RefCounted = Fake.new()
 	fake.power_source = 0
