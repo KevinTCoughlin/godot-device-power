@@ -229,6 +229,8 @@ func test_a_failed_display_read_keeps_the_last_refresh_rate() -> void:
 	rates[0] = 144.0
 	current[0] = -1.0
 	assert_eq(backend.get_refresh_rates(), PackedFloat32Array([90.0]), "failed read keeps 90")
+	current[0] = 1.0e30
+	assert_eq(backend.get_refresh_rates(), PackedFloat32Array([90.0]), "out-of-range read keeps 90")
 	current[0] = 60.0
 	assert_eq(backend.get_refresh_rates(), PackedFloat32Array([60.0]), "a good read replaces it")
 
