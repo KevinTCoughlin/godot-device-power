@@ -65,7 +65,8 @@ extends DevicePowerBackend
 ## imposes nothing. The frame-rate vote is not made: nothing portable asks a
 ## desktop compositor to change rate. The current refresh rate is reported,
 ## so a cap is paced as if the panel were fixed at that rate. Other modes the
-## monitor could switch to are invisible.
+## monitor could switch to are invisible. A failed display read keeps the
+## last known rate.
 
 ## Kernel [code]power_supply[/code] class directory.
 const POWER_SUPPLY_ROOT := "/sys/class/power_supply"
@@ -131,6 +132,7 @@ var _read_refresh_rate: Callable
 var _power_source: int = _SOURCE_UNKNOWN
 ## The last battery saver a good read gave, returned when a read fails.
 var _power_saver: Variant = null
+var _refresh_rates := PackedFloat32Array()
 
 
 func _init(
@@ -194,9 +196,9 @@ static func power_saver_from_profile(profile: String, choices: String) -> Varian
 func get_refresh_rates() -> PackedFloat32Array:
 	var rates := PackedFloat32Array()
 	var rate: Variant = _read_refresh_rate.call()
-	if rate is float or rate is int:
-		merge_refresh_rate(rates, float(rate))
-	return rates
+	if (rate is float or rate is int) and merge_refresh_rate(rates, float(rate)):
+		_refresh_rates = rates
+	return _refresh_rates.duplicate()
 
 
 ## The [enum DevicePower.PowerSource] value for supplies already read.
