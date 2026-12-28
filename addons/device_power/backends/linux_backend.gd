@@ -185,7 +185,9 @@ static func power_saver_from_profile(profile: String, choices: String) -> Varian
 		# power-profiles-daemon and tuned fall back to quiet for Power Saver
 		# only when the firmware offers no low-power profile.
 		var normalized := choices.replace("\t", " ").replace("\r", " ").replace("\n", " ")
-		if "low-power" in normalized.split(" ", false):
+		var available := normalized.split(" ", false)
+		# Missing or empty choices cannot show that low-power is unavailable.
+		if available.is_empty() or "low-power" in available:
 			return null
 		return true
 	if _SAVER_OFF_PROFILES.has(current):
