@@ -98,7 +98,7 @@ const _BACK_OFF_STATUS: Array[int] = [
 ]
 ## A peak refresh rate at or above this is not a real panel (and would not
 ## fit [member Engine.max_fps]): Performance treats it as unknown.
-const _MAX_FPS := 2147483647.0
+const _MAX_FPS := DevicePowerBackend.MAX_FPS
 
 ## Seconds between polls of a polled backend (the [JavaClassWrapper]
 ## fallback, the Linux sysfs backend and the native Windows, macOS and iOS
