@@ -540,6 +540,7 @@ func test_power_saver_from_profile() -> void:
 		Backend.power_saver_from_profile("quiet", "quiet\tlow-power"),
 		"quiet beside low-power separated by tab"
 	)
+	assert_null(Backend.power_saver_from_profile("quiet", " \t\r\n"), "no usable choices")
 	assert_null(Backend.power_saver_from_profile("cool", choices), "cool is not saver")
 	assert_null(Backend.power_saver_from_profile("custom", choices), "custom says nothing")
 	assert_null(Backend.power_saver_from_profile("", ""), "no profile file")
@@ -607,6 +608,23 @@ func test_only_quiet_depends_on_readable_profile_choices() -> void:
 		FileAccess.set_unix_permissions(choices, _READABLE)
 	else:
 		print("  skip: this user can read a mode-000 file")
+	_delete_tree(base)
+
+
+func test_quiet_without_profile_choices_is_unknown() -> void:
+	if _no_posix_fixtures():
+		return
+	var base := _make_tree()
+	var acpi := base.path_join("acpi")
+	var profile := acpi.path_join("platform_profile")
+	var choices := acpi.path_join("platform_profile_choices")
+	var backend: DevicePowerLinuxBackend = Backend.new(base.path_join("ps"), Callable(), acpi)
+	_write(profile, "quiet\n")
+	assert_null(backend.is_power_saver_enabled(), "no choices file")
+	_write(choices, "\n")
+	assert_null(backend.is_power_saver_enabled(), "empty choices file")
+	_write(choices, "quiet balanced performance\n")
+	assert_eq(backend.is_power_saver_enabled(), true, "complete choices confirm quiet is saver")
 	_delete_tree(base)
 
 

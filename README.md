@@ -416,7 +416,8 @@ KDE's Power Saver go through power-profiles-daemon or tuned (Fedora's
 tuned-ppd), and so does the automatic one at low battery. Those set the
 profile to `low-power`, or to `quiet` on firmware that has no `low-power`.
 - `low-power` is on.
-- `quiet` is on only when `platform_profile_choices` has no `low-power`.
+- `quiet` is on only when a nonempty `platform_profile_choices` lists no
+  `low-power`. Missing or empty choices leave the saver state unknown.
 - `balanced`, `balanced-performance`, `performance` and `max-power` are
   off.
 - Any other profile (`cool`, `custom`), or no file, is unknown. That covers
