@@ -14,13 +14,13 @@
 # 36 (ANDROID_HOME, or sdk.dir in android-plugin/local.properties).
 #
 # GODOT_LIB_AAR, when set, compiles against that godot-lib file instead of
-# org.godotengine:godot:4.8.0.stable. The release pin does not change.
+# org.godotengine:godot:4.8.0.stable. Relative paths are resolved from the
+# caller's working directory. The release pin does not change.
 # scripts/check_godot_lib.sh sets it for org.godotengine:godot:4.7.2.stable.
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$REPO_ROOT/android-plugin"
 
 case "${1:-build}" in
 	build) tasks=(build) ;;
@@ -37,10 +37,13 @@ if [[ -n "${GODOT_LIB_AAR:-}" ]]; then
 		echo "GODOT_LIB_AAR is not a file: $GODOT_LIB_AAR" >&2
 		exit 2
 	fi
-	gradle_args+=("-PgodotLibAar=$GODOT_LIB_AAR")
-	echo "Compiling against $GODOT_LIB_AAR"
+	aar_path="$GODOT_LIB_AAR"
+	[[ "$aar_path" == /* ]] || aar_path="$PWD/$aar_path"
+	gradle_args+=("-PgodotLibAar=$aar_path")
+	echo "Compiling against $aar_path"
 fi
 
+cd "$REPO_ROOT/android-plugin"
 ./gradlew --no-daemon --console=plain "${gradle_args[@]}" "${tasks[@]}"
 
 for aar in debug/device_power-debug.aar release/device_power-release.aar; do
