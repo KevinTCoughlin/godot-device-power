@@ -128,6 +128,9 @@ write_zip dist/store "dist/${name}-asset-store.zip" addons
 	sha256sum "${name}-asset-store.zip" >"${name}-asset-store.zip.sha256"
 )
 
+# Ignore Info-ZIP defaults from the caller for both zip and unzip calls.
+unset ZIP ZIPOPT UNZIP UNZIPOPT ZIPINFO ZIPINFOOPT
+
 require_member() {
 	local archive="$1"
 	local member="$2"

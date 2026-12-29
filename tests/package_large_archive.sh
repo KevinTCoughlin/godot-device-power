@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 set -euo pipefail
-unset ZIP ZIPOPT
+unset ZIP ZIPOPT UNZIP UNZIPOPT ZIPINFO ZIPINFOOPT
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 fixture="$(mktemp -d)"
 trap 'rm -rf "$fixture"' EXIT
@@ -75,6 +75,17 @@ for option in ZIP ZIPOPT; do
 	for archive in baseline/*.zip; do
 		if ! cmp -s "$archive" "dist/${archive##*/}"; then
 			echo "${archive##*/} changed when $option was set" >&2
+			exit 1
+		fi
+	done
+done
+
+# Ignore Info-ZIP unzip/zipinfo defaults from the caller during verification.
+for pair in UNZIP=-Z UNZIPOPT=-Z ZIPINFO=-q ZIPINFOOPT=-q; do
+	env "$pair" SOURCE_DATE_EPOCH=1700000000 bash scripts/package.sh >/dev/null
+	for archive in baseline/*.zip; do
+		if ! cmp -s "$archive" "dist/${archive##*/}"; then
+			echo "${archive##*/} changed when ${pair%%=*} was set" >&2
 			exit 1
 		fi
 	done
