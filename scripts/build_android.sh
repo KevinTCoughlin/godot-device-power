@@ -22,13 +22,16 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-case "${1:-build}" in
+usage() {
+	echo "usage: $0 [build|assemble]" >&2
+	exit 2
+}
+
+(( $# <= 1 )) || usage
+case "${1-build}" in
 	build) tasks=(build) ;;
 	assemble) tasks=(assembleDebug assembleRelease) ;;
-	*)
-		echo "usage: $0 [build|assemble]" >&2
-		exit 2
-		;;
+	*) usage ;;
 esac
 
 gradle_args=()
