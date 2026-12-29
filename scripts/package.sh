@@ -109,6 +109,8 @@ write_zip() {
 	(
 		cd "$workdir"
 		find "$@" -print | LC_ALL=C sort >"$list"
+		# Info-ZIP otherwise adds the caller's default options to this command.
+		unset ZIP ZIPOPT
 		zip -X -q "$tmp" -@ <"$list"
 	)
 	rm -f "$list"
