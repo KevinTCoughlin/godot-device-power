@@ -23,7 +23,21 @@ for ((i = 0; i < 1024; i++)); do
 	: >"addons/device_power/fixtures/${padding}-${i}"
 done
 
-(umask 022; SOURCE_DATE_EPOCH=1700000000 bash scripts/package.sh >/dev/null)
+# Invalid invocations must not replace an earlier package output directory.
+mkdir dist
+: >dist/previous-build
+reject_args() {
+	local status=0
+	SOURCE_DATE_EPOCH=1700000000 bash scripts/package.sh "$@" >package.log 2>&1 || status=$?
+	if [[ "$status" -ne 2 || ! -f dist/previous-build ]]; then
+		echo "Invalid package arguments were not rejected before staging (status: $status)" >&2
+		return 1
+	fi
+}
+reject_args 1.2.3 extra
+reject_args ""
+
+(umask 022; SOURCE_DATE_EPOCH=1700000000 bash scripts/package.sh 1.2.3 >/dev/null)
 mkdir baseline
 cp dist/*.zip baseline/
 (umask 077; SOURCE_DATE_EPOCH=1700000000 bash scripts/package.sh >/dev/null)

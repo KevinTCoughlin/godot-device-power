@@ -20,6 +20,11 @@
 
 set -euo pipefail
 
+if (( $# > 1 )) || [[ $# -eq 1 && -z "${1:-}" ]]; then
+	echo "Usage: ${0##*/} [expected-version] (version must not be empty)" >&2
+	exit 2
+fi
+
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
