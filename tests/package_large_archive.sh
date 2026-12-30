@@ -91,6 +91,16 @@ for pair in UNZIP=-Z UNZIPOPT=-Z ZIPINFO=-q ZIPINFOOPT=-q; do
 	done
 done
 
+# Ignore an inherited CDPATH when resolving the repo root and staging paths.
+mkdir -p "$fixture/cdpath-trap/scripts" "$fixture/cdpath-trap/dist"
+CDPATH="$fixture/cdpath-trap" SOURCE_DATE_EPOCH=1700000000 bash scripts/package.sh >/dev/null
+for archive in baseline/*.zip; do
+	if ! cmp -s "$archive" "dist/${archive##*/}"; then
+		echo "${archive##*/} changed when CDPATH was set" >&2
+		exit 1
+	fi
+done
+
 python3 - dist/godot-device-power-1.2.3.zip dist/godot-device-power-1.2.3-asset-store.zip <<'PY'
 import stat
 import sys

@@ -19,6 +19,8 @@
 # when the toolchain matches.
 
 set -euo pipefail
+# Ignore an inherited CDPATH when resolving the repository root and staging paths.
+unset CDPATH
 
 if (( $# > 1 )) || [[ $# -eq 1 && -z "${1:-}" ]]; then
 	echo "Usage: ${0##*/} [expected-version] (version must not be empty)" >&2
