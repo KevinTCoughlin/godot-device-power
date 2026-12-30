@@ -19,6 +19,8 @@
 # scripts/check_godot_lib.sh sets it for org.godotengine:godot:4.7.2.stable.
 
 set -euo pipefail
+# Ignore an inherited CDPATH when resolving the repository root.
+unset CDPATH
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 

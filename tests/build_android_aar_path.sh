@@ -57,3 +57,9 @@ GODOT_LIB_AAR="$relative_aar" bash ../repo/scripts/build_android.sh build
 export EXPECTED_TASKS='assembleDebug assembleRelease'
 GODOT_LIB_AAR="$relative_aar" bash ../repo/scripts/build_android.sh assemble
 GODOT_LIB_AAR="$EXPECTED_AAR" bash ../repo/scripts/build_android.sh assemble
+
+# Ignore an inherited CDPATH when resolving the repository root.
+cd "$fixture/repo"
+mkdir -p "$fixture/cdpath-trap/scripts"
+export EXPECTED_TASKS=build
+CDPATH="$fixture/cdpath-trap" GODOT_LIB_AAR="$EXPECTED_AAR" bash scripts/build_android.sh build
