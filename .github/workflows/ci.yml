@@ -130,6 +130,8 @@ jobs:
           include-templates: false
       - name: C++ toolchain and MinGW
         run: sudo apt-get update && sudo apt-get install -y g++ scons g++-mingw-w64-x86-64
+      - name: Check native build wrapper GODOT_CPP path handling
+        run: bash tests/build_native_godot_cpp_path.sh
       - name: Build the extension and run the mapping test
         run: ./scripts/build_native.sh
       - name: Load the Linux build in Godot
