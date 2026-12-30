@@ -80,12 +80,16 @@ jobs:
       - name: The library is universal and links only system frameworks
         run: |
           set -euo pipefail
+          # Captured first: grep -q exiting early would fail a pipe.
           for target in template_debug template_release; do
             library="addons/device_power/bin/native/libdevice_power.macos.${target}.universal.dylib"
-            lipo -info "${library}" | grep -q x86_64
-            lipo -info "${library}" | grep -q arm64
-            nm -gU "${library}" | grep -q '_device_power_library_init$'
-            otool -L "${library}" | grep -q IOKit.framework
+            info="$(lipo -info "${library}")"
+            grep -q x86_64 <<<"${info}"
+            grep -q arm64 <<<"${info}"
+            info="$(nm -gU "${library}")"
+            grep -q '_device_power_library_init$' <<<"${info}"
+            info="$(otool -L "${library}")"
+            grep -q IOKit.framework <<<"${info}"
           done
           cat addons/device_power/bin/native/device_power_native.gdextension
       - name: Load the macOS build in Godot and read
