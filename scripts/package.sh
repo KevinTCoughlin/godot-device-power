@@ -27,6 +27,11 @@ if (( $# > 1 )) || [[ $# -eq 1 && -z "${1:-}" ]]; then
 	exit 2
 fi
 
+# Keep relative temporary paths anchored to the caller across staging directory changes.
+if [[ -n "${TMPDIR:-}" && "$TMPDIR" != /* ]]; then
+	export TMPDIR="$PWD/$TMPDIR"
+fi
+
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
