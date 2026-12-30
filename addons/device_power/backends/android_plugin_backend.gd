@@ -41,6 +41,8 @@ const _SIGNALS := {
 
 ## [code]Surface.setFrameRate()[/code] arrived in this API level (Android 11).
 const VOTE_SDK := 30
+# Match FrameRateVote.MAX_RATE in the bundled Android plugin.
+const _MAX_VOTE_RATE := 1000.0
 
 var _plugin: Object
 ## Whether the plugin can vote on this device, read once from its API level.
@@ -142,7 +144,12 @@ func get_refresh_rates() -> PackedFloat32Array:
 
 
 func vote_frame_rate(rate: float) -> bool:
-	if not is_finite(rate) or rate < 0.0 or not _has_plugin_method(&"voteFrameRate"):
+	if (
+		not is_finite(rate)
+		or rate < 0.0
+		or rate > _MAX_VOTE_RATE
+		or not _has_plugin_method(&"voteFrameRate")
+	):
 		return false
 	var made: Variant = _plugin.call(&"voteFrameRate", rate)
 	# A JNI boolean arrives as a bool; JavaClassWrapper has been seen to hand
