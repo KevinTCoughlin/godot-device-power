@@ -25,6 +25,12 @@ set -euo pipefail
 # Ignore an inherited CDPATH when resolving the repository root.
 unset CDPATH
 
+# Anchor a relative GODOT_CPP override to the caller's working directory
+# before changing into the repo root or native/.
+if [[ -n "${GODOT_CPP:-}" && "${GODOT_CPP}" != /* && ! "${GODOT_CPP}" =~ ^[A-Za-z]:[\\/] ]]; then
+	GODOT_CPP="${PWD}/${GODOT_CPP}"
+fi
+
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
