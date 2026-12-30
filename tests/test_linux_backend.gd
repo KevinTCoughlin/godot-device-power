@@ -192,6 +192,37 @@ func test_unknown_adapter_state_does_not_imply_battery_power() -> void:
 		assert_eq(Backend.power_source_from_supplies(supplies), 0, "both adapters report offline")
 
 
+func test_out_of_range_adapter_online_values_stay_unknown_without_errors() -> void:
+	# Godot's String.to_int() wraps or clamps past 64-bit signed range and logs
+	# an error on huge values; -9223372036854775809 wraps to +INT64_MAX.
+	for online: String in [
+		"-0",
+		"9223372036854775808",
+		"-9223372036854775809",
+		"99999999999999999999999",
+		"-99999999999999999999999",
+	]:
+		var supplies := {"AC": _adapter("Mains", online), "BAT1": _battery("Unknown")}
+		var logger := ErrorCapture.new()
+		OS.add_logger(logger)
+		var source := Backend.power_source_from_supplies(supplies)
+		OS.remove_logger(logger)
+		assert_eq(source, -1, "out-of-range online %s with unknown battery" % online)
+		assert_eq(logger.errors, PackedStringArray(), "no error logged for online %s" % online)
+		supplies["BAT1"] = _battery("Discharging")
+		assert_eq(
+			Backend.power_source_from_supplies(supplies),
+			0,
+			"out-of-range online %s must not claim external power" % online
+		)
+	# Valid 64-bit boundary values and leading zeros still behave as documented.
+	for online: String in ["000000000000000000001", "9223372036854775807"]:
+		var supplies := {"AC": _adapter("Mains", online), "BAT1": _battery("Discharging")}
+		assert_eq(Backend.power_source_from_supplies(supplies), 1, "valid online %s" % online)
+	var zero_supplies := {"AC": _adapter("Mains", "00"), "BAT1": _battery("Unknown")}
+	assert_eq(Backend.power_source_from_supplies(zero_supplies), 0, "00 is offline")
+
+
 func test_a_missing_root_is_unknown_without_an_error() -> void:
 	var backend: DevicePowerLinuxBackend = Backend.new(
 		"/tmp/device-power-no-such-root", Callable(), "/tmp/device-power-no-such-acpi"
@@ -747,3 +778,21 @@ func _delete_tree(path: String) -> void:
 		fail("refusing to delete %s" % path)
 		return
 	OS.execute("/bin/rm", ["-rf", path])
+
+
+class ErrorCapture:
+	extends Logger
+
+	var errors: PackedStringArray = []
+
+	func _log_error(
+		_function: String,
+		_file: String,
+		_line: int,
+		code: String,
+		rationale: String,
+		_editor_notify: bool,
+		_error_type: int,
+		_script_backtraces: Array[ScriptBacktrace]
+	) -> void:
+		errors.append(rationale if not rationale.is_empty() else code)
