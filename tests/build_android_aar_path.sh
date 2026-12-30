@@ -63,3 +63,20 @@ cd "$fixture/repo"
 mkdir -p "$fixture/cdpath-trap/scripts"
 export EXPECTED_TASKS=build
 CDPATH="$fixture/cdpath-trap" GODOT_LIB_AAR="$EXPECTED_AAR" bash scripts/build_android.sh build
+
+# Windows drive-letter paths are already absolute and must not be prefixed with PWD.
+case "$(uname -s)" in
+	MINGW* | MSYS* | CYGWIN*) ;;
+	*)
+		cd "$fixture/caller"
+		mkdir -p 'C:/fixtures'
+		win_slash_aar='C:/fixtures/Godot library.aar'
+		win_backslash_aar='C:\fixtures\Godot library.aar'
+		touch "$win_slash_aar" "$win_backslash_aar"
+		export EXPECTED_TASKS=build
+		EXPECTED_AAR="$win_slash_aar" GODOT_LIB_AAR="$win_slash_aar" \
+			bash ../repo/scripts/build_android.sh build
+		EXPECTED_AAR="$win_backslash_aar" GODOT_LIB_AAR="$win_backslash_aar" \
+			bash ../repo/scripts/build_android.sh build
+		;;
+esac
