@@ -52,6 +52,8 @@ extends DevicePowerBackend
 const _BATTERY_CHANGED := "android.intent.action.BATTERY_CHANGED"
 const _FRAME_RATE_COMPATIBILITY_DEFAULT := 0
 const _CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS := 0
+# Match FrameRateVote.MAX_RATE in the bundled Android plugin.
+const _MAX_VOTE_RATE := 1000.0
 ## [code]Surface.setFrameRate(float, int)[/code] arrived here (Android 11).
 const VOTE_SDK := 30
 ## The three-argument call, with a change strategy, arrived here (Android 12).
@@ -225,7 +227,7 @@ func get_refresh_rates() -> PackedFloat32Array:
 
 
 func vote_frame_rate(rate: float) -> bool:
-	if _sdk < VOTE_SDK or not is_finite(rate) or rate < 0.0:
+	if _sdk < VOTE_SDK or not is_finite(rate) or rate < 0.0 or rate > _MAX_VOTE_RATE:
 		return false
 	var surface = _surface()
 	if surface == null:
