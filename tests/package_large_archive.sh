@@ -41,6 +41,12 @@ reject_args ""
 (umask 022; SOURCE_DATE_EPOCH=1700000000 bash scripts/package.sh 1.2.3 >/dev/null)
 mkdir baseline
 cp dist/*.zip baseline/
+# Temporary files must stay accessible when write_zip changes directories.
+TMPDIR=. SOURCE_DATE_EPOCH=1700000000 bash scripts/package.sh >/dev/null
+for archive in baseline/*.zip; do
+	cmp "$archive" "dist/${archive##*/}"
+done
+
 (umask 077; SOURCE_DATE_EPOCH=1700000000 bash scripts/package.sh >/dev/null)
 for archive in baseline/*.zip; do
 	if ! cmp -s "$archive" "dist/${archive##*/}"; then
