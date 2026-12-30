@@ -43,7 +43,9 @@ if [[ -n "${GODOT_LIB_AAR:-}" ]]; then
 		exit 2
 	fi
 	aar_path="$GODOT_LIB_AAR"
-	[[ "$aar_path" == /* ]] || aar_path="$PWD/$aar_path"
+	if [[ "$aar_path" != /* && ! "$aar_path" =~ ^[A-Za-z]:[\\/] ]]; then
+		aar_path="$PWD/$aar_path"
+	fi
 	gradle_args+=("-PgodotLibAar=$aar_path")
 	echo "Compiling against $aar_path"
 fi
