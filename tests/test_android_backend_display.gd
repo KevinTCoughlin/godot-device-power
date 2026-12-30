@@ -200,6 +200,16 @@ func test_garbage_rates_are_not_sent() -> void:
 		assert_eq(surface.calls, [], "API %d: none reached the surface" % sdk)
 
 
+func test_frame_rate_vote_respects_the_plugin_ceiling() -> void:
+	for sdk: int in [30, 34]:
+		var surface := FakeAndroid.Surface.new()
+		var voting := _make_voting_backend(sdk, surface)
+		assert_false(voting.vote_frame_rate(1001.0), "API %d: above the ceiling" % sdk)
+		assert_eq(surface.calls, [], "the invalid vote must not reach the surface")
+		assert_true(voting.vote_frame_rate(1000.0), "API %d: the ceiling is inclusive" % sdk)
+		assert_eq(surface.calls.size(), 1, "the valid vote reaches the surface")
+
+
 func test_the_facade_votes_on_android_11() -> void:
 	display.modes = [display.current, FakeAndroid.Mode.new(120.0)]
 	var surface := FakeAndroid.Surface.new()
