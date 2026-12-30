@@ -115,6 +115,8 @@ if [[ "$actual" != "$expected" ]]; then
 	exit 1
 fi
 
+# Ignore Info-ZIP defaults from the caller when extracting the downloaded archive.
+unset UNZIP UNZIPOPT
 unzip -q "$workdir/godot.zip" -d "$workdir"
 if [[ ! -f "$workdir/$archive" ]]; then
 	echo "Expected $archive inside $url, but it was not there." >&2
