@@ -176,6 +176,13 @@ func test_garbage_rates_are_not_sent() -> void:
 	assert_eq(plugin.votes, [], "none reached the plugin")
 
 
+func test_frame_rate_vote_respects_the_plugin_ceiling() -> void:
+	assert_false(backend.vote_frame_rate(1001.0), "above the ceiling")
+	assert_eq(plugin.votes, [], "the invalid vote must not reach the plugin")
+	assert_true(backend.vote_frame_rate(1000.0), "the ceiling is inclusive")
+	assert_eq(plugin.votes, [1000.0], "the valid vote reaches the plugin")
+
+
 func test_request_update_asks_the_plugin_to_refresh() -> void:
 	backend.request_update()
 	assert_eq(plugin.refreshes, 1)
