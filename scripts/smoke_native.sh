@@ -10,6 +10,11 @@ set -euo pipefail
 # Ignore an inherited CDPATH when resolving the repository root.
 unset CDPATH
 
+# Keep relative temporary paths anchored to the caller across directory changes.
+if [[ -n "${TMPDIR:-}" && "${TMPDIR}" != /* && ! "${TMPDIR}" =~ ^[A-Za-z]:[\\/] ]]; then
+	export TMPDIR="${PWD}/${TMPDIR}"
+fi
+
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${REPO_ROOT}"
 

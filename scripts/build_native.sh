@@ -25,6 +25,11 @@ set -euo pipefail
 # Ignore an inherited CDPATH when resolving the repository root.
 unset CDPATH
 
+# Keep relative temporary paths anchored to the caller across directory changes.
+if [[ -n "${TMPDIR:-}" && "${TMPDIR}" != /* && ! "${TMPDIR}" =~ ^[A-Za-z]:[\\/] ]]; then
+	export TMPDIR="${PWD}/${TMPDIR}"
+fi
+
 # Anchor a relative GODOT_CPP override to the caller's working directory
 # before changing into the repo root or native/.
 if [[ -n "${GODOT_CPP:-}" && "${GODOT_CPP}" != /* && ! "${GODOT_CPP}" =~ ^[A-Za-z]:[\\/] ]]; then
