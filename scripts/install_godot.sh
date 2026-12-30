@@ -33,6 +33,15 @@ RELEASE="$1"
 DEST="$2"
 ARCH="${3:-x86_64}"
 
+if [[ -z "$DEST" ]]; then
+	echo "DEST must not be empty." >&2
+	exit 2
+fi
+if [[ -d "$DEST" ]]; then
+	echo "DEST must be a file path, not a directory: $DEST" >&2
+	exit 2
+fi
+
 case "$ARCH" in
 	x86_64 | arm64) ;;
 	*)
@@ -115,6 +124,8 @@ if [[ "$actual" != "$expected" ]]; then
 	exit 1
 fi
 
+# Ignore Info-ZIP defaults from the caller so extraction is not altered or aborted.
+unset UNZIP UNZIPOPT ZIPINFO ZIPINFOOPT
 unzip -q "$workdir/godot.zip" -d "$workdir"
 if [[ ! -f "$workdir/$archive" ]]; then
 	echo "Expected $archive inside $url, but it was not there." >&2
