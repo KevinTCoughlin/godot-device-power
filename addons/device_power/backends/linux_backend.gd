@@ -232,8 +232,7 @@ static func power_source_from_supplies(supplies: Dictionary) -> int:
 		var type := _field(supply, "type")
 		var status := _field(supply, "status")
 		if _ADAPTER_TYPES.has(type):
-			var online := _field(supply, "online")
-			var state := online.to_int() if online.is_valid_int() else -1
+			var state := _online_state(_field(supply, "online"))
 			# The kernel counts both 1 (fixed) and 2 (programmable USB PD)
 			# as online, and treats any positive value as supplying power.
 			adapter_online = adapter_online or state > 0
@@ -400,6 +399,27 @@ static func _read_file(
 	var text := bytes.get_string_from_ascii().strip_edges()
 	file.close()
 	return text
+
+
+static func _online_state(online: String) -> int:
+	if not online.is_valid_int():
+		return -1
+	var body := online
+	var negative := body.begins_with("-")
+	if negative or body.begins_with("+"):
+		body = body.substr(1)
+	var trimmed := body.lstrip("0")
+	if trimmed.is_empty():
+		return 0
+	# Reject oversized integers before to_int(), which logs an error and clamps
+	# to INT64_MAX (making a garbled value look online).
+	if (
+		negative
+		or trimmed.length() > 19
+		or (trimmed.length() == 19 and trimmed > "9223372036854775807")
+	):
+		return -1
+	return trimmed.to_int()
 
 
 static func _field(supply: Dictionary, key: String) -> String:

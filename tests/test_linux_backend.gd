@@ -192,6 +192,34 @@ func test_unknown_adapter_state_does_not_imply_battery_power() -> void:
 		assert_eq(Backend.power_source_from_supplies(supplies), 0, "both adapters report offline")
 
 
+func test_oversized_adapter_online_value_is_unknown() -> void:
+	for online: String in [
+		"9223372036854775808",
+		"99999999999999999999",
+		"18446744073709551615",
+		"-9223372036854775809",
+		"-99999999999999999999",
+	]:
+		var discharging := {"AC": _adapter("Mains", online), "BAT1": _battery("Discharging")}
+		assert_eq(
+			Backend.power_source_from_supplies(discharging),
+			0,
+			"oversized online %s must not look external" % online,
+		)
+		var unknown_bat := {"AC": _adapter("Mains", online), "BAT1": _battery("Unknown")}
+		assert_eq(
+			Backend.power_source_from_supplies(unknown_bat),
+			-1,
+			"oversized online %s is unknown" % online,
+		)
+	for online: String in ["+1", "0000000000000000000001", "9223372036854775807"]:
+		var supplies := {"AC": _adapter("Mains", online), "BAT1": _battery("Discharging")}
+		assert_eq(Backend.power_source_from_supplies(supplies), 1, "valid positive %s" % online)
+	for online: String in ["+0", "-0", "0000000000000000000000"]:
+		var supplies := {"AC": _adapter("Mains", online), "BAT1": _battery("Discharging")}
+		assert_eq(Backend.power_source_from_supplies(supplies), 0, "valid zero %s" % online)
+
+
 func test_a_missing_root_is_unknown_without_an_error() -> void:
 	var backend: DevicePowerLinuxBackend = Backend.new(
 		"/tmp/device-power-no-such-root", Callable(), "/tmp/device-power-no-such-acpi"
