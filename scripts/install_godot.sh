@@ -81,13 +81,14 @@ curl --proto '=https' --tlsv1.2 --fail --location --silent --show-error \
 	--output "$workdir/SHA512-SUMS.txt" "$sums_url"
 
 # Godot publishes sha512sum output: 128 hex digits, two spaces, the asset name.
-# Binary mode prefixes the name with "*".
+# Binary mode prefixes the name with "*". Require exactly two fields and a
+# 128-hex digest so trailing tokens or malformed lines cannot match.
 expected="$(
 	tr -d '\r' <"$workdir/SHA512-SUMS.txt" | awk -v name="$archive_zip" '
 		{
 			file = $2
 			sub(/^\*/, "", file)
-			if (file == name) {
+			if (NF == 2 && $1 ~ /^[0-9A-Fa-f]{128}$/ && file == name) {
 				print tolower($1)
 				exit
 			}
