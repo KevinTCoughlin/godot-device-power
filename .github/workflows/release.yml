@@ -44,7 +44,7 @@ jobs:
             echo "::error::Not a version: $version"
             exit 1
           fi
-          grep -qx "version=\"${version}\"" addons/device_power/plugin.cfg || {
+          grep -qxF "version=\"${version}\"" addons/device_power/plugin.cfg || {
             echo "::error::addons/device_power/plugin.cfg does not say version=\"${version}\""
             exit 1
           }
